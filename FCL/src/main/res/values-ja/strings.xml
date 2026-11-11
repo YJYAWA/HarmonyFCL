@@ -41,7 +41,6 @@
     <string name="plugin_uninstall">アンインストール</string>
     <string name="plugin_miolibpatcher_desc">AndroidにおけるMODの互換性問題を修正するJVM　bytecode patch</string>
     <string name="plugin_miolibpatcher_alc10_desc">alcGetCurrentContext を置き換えて、Mite (1.6.4) で音声が出ないエラーを修正しました</string>
-    <string name="plugin_env_config">確認</string>
     <string name="about_sponsor">協賛者・スポンサー</string>
     <string name="about_source">オープンソース</string>
     <string name="about_desc">Fold Craft LauncherはAndroidデバイスで『Minecraft: Java Edition』を起動できるAndroidマイクラランチャーです。\n\nFCL-Teamに開発されて、ほとんどの機能はHMCLCoreをベースに修正して開発します。\n\nこのアプリはPojavLauncherやBoatのコードの一部を参考・引用しています。アプリを再配布する際はGPL-v3ライセンスに従ってください。</string>

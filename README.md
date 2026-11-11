@@ -35,7 +35,7 @@
 
 ## 本 fork 改了什么
 
-除了下面的十五项，其余代码与上游 FoldCraftLauncher 一致。逐文件的改动见
+除了下面的十六项，其余代码与上游 FoldCraftLauncher 一致。逐文件的改动见
 [`patches/fcl-embed-mobileglues.patch`](patches/fcl-embed-mobileglues.patch)。
 MobileGL 那一侧的裁剪另有一份
 [`patches/mobilegl-no-vulkan.patch`](patches/mobilegl-no-vulkan.patch)（打在上游 MobileGL 上）。
@@ -43,8 +43,8 @@ MobileGL 那一侧的裁剪另有一份
 「版本」一列是该项改动**首次进入本 fork 的版本**。三次版本分界：
 `1.3.3.5`（tag [`v.1.3.3.5`](https://github.com/YJYAWA/HarmonyFCL/releases/tag/v.1.3.3.5)）
 是内嵌 MobileGlues 的第一版；`1.3.3.6` 起有第 6~11 项；`1.3.3.7` 起有第 12~13 项；
-`1.3.4.0` 起有第 14 项（渲染器三档）；**当前版本 `1.3.4.3`**（`versionCode` 1344 = 上游 1343 + 1）
-同步了上游 1.3.4.3（44 个提交 / 215 个文件），并在源码级删掉了全部更新提示。
+`1.3.4.0` 起有第 14 项（渲染器三档）；**当前版本 `1.3.4.5`**（`versionCode` 1346 = 上游 1345 + 1）
+同步了上游 1.3.4.5（89 个文件），并把渲染器收窄到三个（第 16 项）。
 
 | # | 改动 | 版本 | 说明 |
 | --- | --- | --- | --- |
@@ -63,6 +63,7 @@ MobileGL 那一侧的裁剪另有一份
 | 13 | **修复远古版本（1.16 及更早）启动不了** | 1.3.3.7 | `-XX:UseSVE=0` 的判据原来依赖"jre8 装没装"，见 [默认 JVM 参数](#默认-jvm-参数) 的 7.2 节 |
 | 14 | **渲染器按 MC 版本三档强制映射** | 1.3.4.0 | 1.17.1 及更早 → Krypton Wrapper；1.18~26.2 → MobileGlues；≥26.3 → MobileGL。见[实例自检](#实例自检开启动器时--每次启动游戏前) |
 | 15 | **源码级删除全部更新提示** | 1.3.4.3 | 没有"检查更新"入口、没有新版本弹窗、没有更新日志入口。见[更新提示已移除](#更新提示已移除) |
+| 16 | **渲染器收窄到三个** | 1.3.4.5 | 只保留 MobileGlues / MobileGL / Krypton Wrapper；GL4ES、VGPU、Zink、VirGL、Freedreno 与全部第三方渲染器插件移除。见[渲染器收窄](#渲染器收窄) |
 
 **另外有一项是「上游加了、本 fork 刻意不用」**：上游 1.3.3.7 的 Vulkan 设备能力检测
 （`com.mio.device.*`，含一个会真的创建 `VkInstance` 的
@@ -77,10 +78,10 @@ MobileGL 那一侧的裁剪另有一份
 | --- | --- |
 | 包名 | `com.harmony.fcl` |
 | 桌面显示名 | **Harmony FCL** |
-| 版本 | `1.3.4.3`（`versionCode` 1344 = 上游 1343 + 1） |
+| 版本 | `1.3.4.5`（`versionCode` 1346 = 上游 1345 + 1） |
 | 产物名 | `HarmonyFCL-<版本>-<abi>.apk`，每个 ABI 一个包 |
 | 签名 | 自签名，**密钥不随仓库分发**（见[签名密钥](#签名密钥)） |
-| 上游基线 | FoldCraftLauncher `1.3.4.3` / MobileGlues `2.0.0` |
+| 上游基线 | FoldCraftLauncher `1.3.4.5` / MobileGlues `2.0.0` |
 
 包名与官方 FCL（`com.tungsten.fcl`）**不同**，所以**不需要先卸载官方版**：两者可以共存，
 数据目录也各自独立（`Android/data/com.harmony.fcl`）。
@@ -164,6 +165,39 @@ Krypton Wrapper 没有下界、永远不会触发越界弹窗，猜错最坏只�
 
 > 这里**不能**用 `Build.SUPPORTED_ABIS` 判——那是设备级的：64 位设备上装 32 位包，
 > 它照样含 `arm64-v8a`，可包里根本没有那个 `.so`。
+
+## 渲染器收窄
+
+**这是本 fork 对 FCL 的第 16 项改动，1.3.4.5 起。** 渲染器列表里**只剩三个**：
+
+| 渲染器 | .so | 适用的 MC 版本 |
+| --- | --- | --- |
+| MobileGlues | `libmobileglues.so` | 1.18 ~ 26.2（实际由实例自检强制决定） |
+| MobileGL | `libMobileGL.so` | ≥ 26.3（32 位包里没有这个库，不会注册） |
+| Krypton Wrapper | `libng_gl4es.so` | 1.17.1 及更早，也是一切"认不出"情况的兜底 |
+
+**移除的**：GL4ES、VGPU、Zink（连同 `kopper-zink-release.aar` 与 `libvgpu.so`）、
+VirGL、Freedreno，以及**全部第三方渲染器插件**（`RendererPlugin` / `RendererConfigV2` /
+环境变量配置对话框与"安装渲染器插件"入口一并删除；驱动插件 `DriverPlugin` 与
+MioLibPatcher 不受影响）。
+
+为什么敢删：实例自检（`InstanceAutoFix.rendererFor`）本来就是按三档**强制**决定渲染器、
+覆盖用户手选的，其它渲染器从来不会被自动选中，留在列表里只会让人选到一个
+"下次启动就被改回去"的选项。
+
+两个例外要交代：
+
+1. `libgl4es_114.so`（Holy-GL4ES）**还在包里**——它不再出现在列表里，但
+   Forge/NeoForge 安装器进程和 Jar 执行器仍要用它跑安装界面（`Renderer.ID_GL4ES`
+   常量因此保留）。
+2. `libEGL_angle.so` / `libGLESv2_angle.so`（ANGLE）**也还在**——`egl_loader.c`
+   保留了对它的映射，MobileGlues 自身的 `enableANGLE` 选项需要它们。
+
+**MobileGL 没有专属的环境变量分支，这是刻意保留的现状**：`FCLauncher` 里它不走
+`POJAVEXEC_EGL` / `POJAV_RENDERER` 的设置，native 侧靠 `SDL_OPENGL_LIBRARY`
+（外层用渲染器 `glName` 补的绝对路径）自行完成 GL 装载——上一个版本实测可用，
+本轮未做任何改动。不要再给它"补" MobileGlues 同构的接线：那会改掉 EGL 库与
+`POJAV_RENDERER` 的取值，反而可能弄坏实测可用的行为（`FCLauncher` 里有注释）。
 
 ## 更新提示已移除
 
@@ -437,7 +471,7 @@ unzip -l HarmonyFCL-<版本>-<abi>.apk | grep -E 'assets/(licenses/|NOTICE)'
 - [EasyTier](https://github.com/EasyTier/EasyTier)：局域网联机组网底层（内嵌在 Terracotta 模块中）
 - [Terracotta](https://github.com/burningtnt/Terracotta)：基于 EasyTier 的联机方案（Terracotta 模块 JNI 封装）
 - [TouchController](https://github.com/TouchController/TouchController)：触摸控制器依赖
-- [NG-GL4ES](https://github.com/ShirosakiMio/NG-GL4ES)：gl4es fork 渲染器（构建产物以 aar 随 FCL 发布）
+- [NG-GL4ES](https://github.com/ShirosakiMio/NG-GL4ES)：gl4es fork 渲染器
 - [FCLRendererPlugin](https://github.com/ShirosakiMio/FCLRendererPlugin)：渲染器插件扩展
 - [FCLDriverPlugin](https://github.com/FCL-Team/FCLDriverPlugin)：驱动（Turnip 等）插件扩展
 - [MobileGlues](https://github.com/MobileGL-Dev/MobileGlues)（**本 fork 新增**）：内嵌为默认渲染器，见 [NOTICE.md 第一节](NOTICE.md)

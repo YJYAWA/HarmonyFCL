@@ -39,7 +39,6 @@
     <string name="plugin_miolibpatcher_sable_desc">Diaktifkan secara default (tidak ada properti yang diatur); nonaktifkan untuk memaksa menonaktifkan patch Rapier</string>
     <string name="plugin_miolibpatcher_asm">Pintu belakang ASM</string>
     <string name="plugin_miolibpatcher_asm_desc">Menghapus pemeriksaan API ASM 5.0.4 untuk mendukung mod lama seperti AE1 (memengaruhi semua mod ASM 5.0.4, gunakan dengan hati-hati)</string>
-    <string name="plugin_env_config">Konfigurasi</string>
     <string name="about_sponsor">Sponsor</string>
     <string name="about_source">Sumber Terbuka</string>
     <string name="about_desc">Fold Craft Launcher adalah Launcher Minecraft Android, memungkinkan pengguna untuk meluncurkan Minecraft: Java Edition di perangkat Android.\n\nFold Craft Launcher dikembangkan oleh FCL-Team.\n\nSebagian besar fitur Fold Craft Launcher dimodifikasi berdasarkan HMCLCore.\n\nAplikasi ini meminjam dan mengutip beberapa kode dari PojavLauncher dan Boat, jadi jika Anda akan mendistribusikan aplikasi ini, silakan ikuti Lisensi GPL-v3.</string>

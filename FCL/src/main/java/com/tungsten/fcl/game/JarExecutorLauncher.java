@@ -79,7 +79,7 @@ public class JarExecutorLauncher {
                 FCLPath.LOG_DIR,
                 JavaManager.getSuitableJavaVersion(javaVersion).getJavaPath(null),
                 Profiles.getSelectedProfile().getGameDir().getAbsolutePath(),
-                RendererManager.RENDERER_GL4ES,
+                RendererManager.INTERNAL_GL4ES,
                 finalArgs
         );
         return FCLauncher.launchJarExecutor(config);

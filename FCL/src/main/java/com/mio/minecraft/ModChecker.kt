@@ -120,7 +120,7 @@ class ModChecker(val context: Context, val version: String) {
                 }
 
                 "sodium", "embeddium" -> {
-                    if (version.isNotEmpty() && bridge.renderer == RendererManager.RENDERER_GL4ES.name && GameVersionNumber.compare(
+                    if (version.isNotEmpty() && bridge.renderer == RendererManager.RENDERER_NGGL4ES.name && GameVersionNumber.compare(
                             version,
                             "1.17"
                         ) >= 0

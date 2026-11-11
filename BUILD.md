@@ -169,9 +169,9 @@ cp build-arm64-v8a/libMobileGL.so ../../FCL/src/main/jniLibs/arm64-v8a/
 
 | 项 | 值 |
 | --- | --- |
-| 上游基线 | FoldCraftLauncher `1.3.4.0` `cd14d179` → tag `1.3.4.3` `d3078f3f97` |
-| 同步范围 | 44 个提交 / 215 个文件（新增 76 / 删除 22 / 修改 117） |
-| 本 fork 自身版本 | `versionName` 1.3.4.3，`versionCode` **1344**（上游 1343 + 1） |
+| 上游基线 | FoldCraftLauncher `1.3.4.3` `d3078f3f97` → tag `1.3.4.5` `b08db5e9` |
+| 同步范围 | 89 个文件（新增 12 / 删除 2 / 修改 75） |
+| 本 fork 自身版本 | `versionName` 1.3.4.5，`versionCode` **1346**（上游 1345 + 1） |
 
 **这台机器上 `git fetch upstream` 走不通** —— 上游仓库 1.56 GB，无论用不用代理都会在
 传输中途被掐断（`RPC failed; curl 56 ... server closed abruptly` / `early EOF`），
@@ -492,7 +492,8 @@ keytool -list -v -keystore harmony-fcl.jks
 而自检会把**开着「使用全局设置」的实例**切到游戏特定设置（`isUsesGlobal = false`）—— 切换之后，
 构造函数里抓到的那个对象（可能是全局设置）就不再是启动时该用的设置了。所以：
 
-- `setting` 字段**刻意不是 `final`**（`LauncherHelper.java`）；
+- `setting` 字段**刻意是 `var` 而非 `val`**（上游 1.3.4.5 把 `LauncherHelper` 重写成 Kotlin 后，
+  本 fork 把它的 `setting` 从 `val` 改成了 `var`，原因同上）；
 - 自检那一步跑完**紧接着**执行 `setting = profile.getVersionSetting(selectedVersion)` 重新取一次；
   **这两行不能分开**，中间也不要插入别的东西；
 - 自检 stage（`launch.state.instance_fix`，界面文案「检查实例设置」）排在
@@ -501,6 +502,18 @@ keytool -list -v -keystore harmony-fcl.jks
 
 删掉那次重新取值，或把自检挪到构造 `launchOptions` / `FCLGameLauncher` 之后，
 都会造成「改了但启动时读不到」这类**静默失效**（不报错、只是不生效），排查时先看这里。
+
+**1.3.4.5 的移植说明**：上游把 `LauncherHelper` 从 Java 重写成 Kotlin（协程版启动流程），
+本 fork 的三处改动已原样移植过去，位置变了但语义一致：
+
+| 原 Java 位置 | 现 Kotlin 位置 |
+| --- | --- |
+| 启动链里的 `applyToVersion` + 重新取 `setting` | `launch0()` 开头（`enterStage("launch.state.instance_fix")` 之后紧跟两行） |
+| `preferredGraphicsBackend` 的 opengl 覆盖 | `runPreLaunchChecks()` 末尾的 `gameOption.set(...)` |
+| `setting` 字段可重新赋值 | `private var setting`（类顶部有注释） |
+
+另外 `checkRenderer()` 里上游新增的 SFPEW 兼容层判断（`RendererPlugin.isSfpewLayerEnabled`）
+已随插件渲染器一起删除——本 fork 没有兼容层，上下界都按渲染器自身的 `minMCver` / `maxMCver` 判。
 
 ### 7.2 `-XX:UseSVE=0` 的判据：**绝不能看"装了哪个 Java"**
 
@@ -589,6 +602,31 @@ getSuitableJavaVersion(null) → getJavaFromVersionName("jre8")
 > 上游同期把 **VirGL / Freedreno 与 OSMesa 原生库整体剥离成插件**，这一条**跟随**了
 > （`RendererManager` 里对应条目、`jniLibs/libOSMesa*`、`libvirgl*` 都已删除，APK 少约 60 MB）。
 > `Renderer.ID_VIRGL` / `ID_FREEDRENO` 两个常量仍保留（测试引用），但列表里不再提供。
+
+> ⚠️ **1.3.4.5 起渲染器收窄到三个**（用户要求）：MobileGlues / MobileGL / Krypton Wrapper。
+> GL4ES、VGPU、Zink、VirGL、Freedreno 与**第三方渲染器插件**全部移除：
+> - `RendererPlugin.kt`、`RendererConfigV2.kt`、`RendererEnvDialog.kt`、`dialog_renderer_env.xml`
+>   删除；`PluginManageAdapter` / `PluginManagePage` 的"配置环境变量"入口删除
+>   （`item_plugin.xml` 的 config 按钮保留——MioLibPatcher 行还在用）
+> - `RendererManager` 只注册三个；`Renderer.kt` 只留 `ID_GL4ES`（安装器内部用）、
+>   `ID_NGGL4ES`、`ID_MOBILEGLUES`、`ID_MOBILEGL` 四个常量
+> - `jniLibs/libvgpu.so` 与 `libs/kopper-zink-release.aar` 删除（Zink 的
+>   `libzink_dri.so`/`libglapi.so`/`libEGL_mesa.so` 都在这个 aar 里）
+> - **保留**：`libgl4es_114.so`（安装器/Jar 执行器用，`RendererManager.INTERNAL_GL4ES`）、
+>   ANGLE 两个库（`egl_loader.c` 映射仍在）、`libvulkan_freedreno.so`（Turnip 驱动）、
+>   `libVkLayer_khronos_timeline_semaphore.so`（驱动配套）
+> - **保留（有意不删）**：`jni/virgl/virgl.c`、`ctxbridges/osmesa_loader.c` 及 `egl_bridge.c`
+>   里的 `gallium_virgl` / zink_kopper 分支——原生桥代码是惰性的（没有渲染器再产生那些
+>   `POJAV_RENDERER` 值），删它要动 `egl_bridge.c` 的桥接选择逻辑，收益只有几 KB，
+>   风险是没有实机可测，所以留着
+> - `AppSettings.PluginPreference.rendererEnvPrefs` 字段删除（DataStore 宽容多余键，
+>   历史数据不崩）
+> - `FCLauncher` 的渲染器环境变量只剩 Krypton / MobileGlues 两个分支；
+>   **MobileGL 刻意没有分支**（与 1.3.4.3 相同：不设 `POJAVEXEC_EGL` /
+>   `POJAV_RENDERER`，native 靠 `SDL_OPENGL_LIBRARY` 自行装载，上一版实测可用）。
+>   `FCLauncher` 里留了注释，别手痒给它"补"接线
+> - `LauncherHelper` 已被上游重写为 Kotlin（`LauncherHelper.kt`），本 fork 的三处改动
+>   已移植，见 7.1 的移植说明
 
 回归测试：`FCL/src/test/java/com/mio/autofix/InstanceAutoFixTest.kt`（14 个用例，
 含 200+ 个真实版本号的全量清单，以及"周快照跟所属正式版走""压在档位起点的开发版要退回上一档"

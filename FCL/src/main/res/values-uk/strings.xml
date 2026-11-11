@@ -35,7 +35,6 @@
     <string name="plugin_miolibpatcher_sable_desc">Увімкнено за замовчуванням (властивість не задається); вимкнення примусово вимикає патч Rapier</string>
     <string name="plugin_miolibpatcher_asm">Бекдор ASM</string>
     <string name="plugin_miolibpatcher_asm_desc">Прибирає перевірку ASM 5.0.4 для сумісності зі старими модами (наприклад AE1); впливає на всі моди ASM 5.0.4, вмикайте з обережністю</string>
-    <string name="plugin_env_config">Налаштувати</string>
     <string name="about_sponsor">Спонсори</string>
     <string name="about_source">Вихідний код</string>
     <string name="about_desc">Fold Craft Launcher — це лаунчер для запуску Minecraft: Java Edition на пристроях Android.\n\nFold Craft Launcher розроблений командою FCL-Team.\n\nБільшість функцій Fold Craft Launcher модифіковані на основі HMCLCore. Лаунчер використовує та цитує деякі коди PojavLauncher і Boat, тому, якщо ви плануєте поширювати цей лаунчер, будь ласка, дотримуйтесь ліцензії GPL-v3.</string>
@@ -567,7 +566,6 @@
     <string name="modpack_type_mcbbs">Тип MCBBS</string>
     <string name="modpack_type_hmcl">Тип HMCL</string>
     <string name="modpack_type_mcbbs_export">Може бути імпортовано FCL, HMCL і MultiMC</string>
-    <string name="modpack_type_multimc_export">Може бути імпортовано FCL, HMCL і MultiMC</string>
     <string name="modpack_type_server">Автоматичне оновлення модпака з сервера</string>
     <string name="modpack_type_server_export">Дозволяє власнику сервера віддалено оновлювати профіль гри</string>
     <string name="modpack_type_server_malformed">Неправильний маніфест модпака. Зверніться до виробника модпак сервера, щоб виправити цю проблему.</string>
@@ -682,7 +680,6 @@
     <string name="settings_fcl_controller">Контролер</string>
     <string name="settings_fcl_vulkan_driver_system">Використання системних драйверів Vulkan</string>
     <string name="settings_fcl_renderer">Реалізація OpenGL (рендерер)</string>
-    <string name="settings_fcl_renderer_vgpu">VGPU (OpenGL 2.1+)</string>
     <string name="settings_fcl_driver">Драйвер Vulkan</string>
     <string name="settings_download_netdisk">Netdisk (рекомендовано для користувачів у Китаї)</string>
     <string name="settings_game">Налаштування гри</string>
@@ -890,7 +887,6 @@
     <string name="import_java_wrong_file">Підтримується імпорт тільки файлів tar.xz.</string>
     <string name="import_java_error">Виявлено, що імпортоване вами середовище Java, можливо, не призначене для використання на поточному пристрої. Запуск з нею може призвести до збою лаунчера. Ви хочете продовжити імпорт?</string>
     <string name="manage_version">Менеджер версій</string>
-    <string name="select_renderer">Вибрати рендерер</string>
     <string name="open_link_failed">Не вдалося автоматично перейти в браузер. Посилання скопійовано автоматично. Будь ласка, відкрийте браузер вручну і вставте його.</string>
     <string name="launch">Запустити</string>
     <string name="tip_hide_menu_view">Меню приховано. Натисніть клавішу гучності, щоб відкрити меню.</string>

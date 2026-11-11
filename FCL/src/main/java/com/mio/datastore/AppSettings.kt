@@ -57,9 +57,8 @@ data class ModSortPreference(
 /**
  * 插件管理持久化数据（DataStore）：
  * @param disabledPlugins 被禁用的插件包名列表
- * @param rendererEnvPrefs v2 渲染器插件的用户环境变量配置，
- *   外层 key 为插件包名，内层 key 为环境变量名；值按类型存：
- *   selectable 存选中值、customizable 存输入文本、toggleable 存 "true"/"false"
+ *   （v2 渲染器插件的 rendererEnvPrefs 字段已随插件渲染器一起移除；
+ *   DataStore 对多余键是宽容的，历史数据里的旧键会被忽略，不会崩）
  * @param miolibpatcherEnabled MioLibPatcher 是否注入（false 时不加 -javaagent）
  * @param miolibpatcherAlc10 启用 ALC10 补丁（-Dmiolibpatcher.alc10=true）
  * @param miolibpatcherSablerapier Sable Rapier 补丁是否启用，默认 true（不设置
@@ -69,7 +68,6 @@ data class ModSortPreference(
 @Serializable
 data class PluginPreference(
     val disabledPlugins: List<String> = emptyList(),
-    val rendererEnvPrefs: Map<String, Map<String, String>> = emptyMap(),
     val miolibpatcherEnabled: Boolean = true,
     val miolibpatcherAlc10: Boolean = false,
     val miolibpatcherSablerapier: Boolean = true,
@@ -81,6 +79,7 @@ data class SkinAnimationSetting(
     val animationId: String = "walking",
     val solidLayerEnabled: Boolean = true,
     val upperBodySeparated: Boolean = true,
+    val tapSoundEnabled: Boolean = true,
 )
 
 /**

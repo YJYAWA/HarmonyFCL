@@ -55,7 +55,7 @@ public class JarExecutorHelper {
             fclBridge.setScaleFactor(1f);
             fclBridge.setController(null);
             fclBridge.setGameDir(null);
-            fclBridge.setRenderer(RendererManager.RENDERER_GL4ES.getName());
+            fclBridge.setRenderer(RendererManager.INTERNAL_GL4ES.getName());
             fclBridge.setJava(javaVersion + "");
             JVMActivity.setFCLBridge(fclBridge, MenuType.JAR_EXECUTOR);
             LOG.log(Level.INFO, "Start JVMActivity!");

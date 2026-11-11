@@ -344,16 +344,72 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                         activity = this@MainActivity,
                         *buildList {
                             if (Accounts.getAccounts().isEmpty()) {
-                                add(GuideStep(GuideTag.Account, account, getString(R.string.guide_account)))
+                                add(
+                                    GuideStep(
+                                        GuideTag.Account,
+                                        account,
+                                        getString(R.string.guide_account)
+                                    )
+                                )
                             }
-                            add(GuideStep(GuideTag.VersionCard, versionCard, getString(R.string.guide_version_card)))
+                            add(
+                                GuideStep(
+                                    GuideTag.VersionCard,
+                                    versionCard,
+                                    getString(R.string.guide_version_card)
+                                )
+                            )
                             add(GuideStep(GuideTag.Start, start, getString(R.string.guide_start)))
-                            add(GuideStep(GuideTag.Manage, manage, getString(R.string.guide_manage)))
-                            add(GuideStep(GuideTag.Download, download, getString(R.string.guide_download)))
-                            add(GuideStep(GuideTag.Controller, controller, getString(R.string.guide_controller)))
-                            add(GuideStep(GuideTag.Multiplayer, multiplayer, getString(R.string.guide_multiplayer)))
-                            add(GuideStep(GuideTag.Theme2, setting, getString(R.string.guide_theme2)))
-                            add(GuideStep(GuideTag.ShareLog, home, getString(R.string.guide_share_log)))
+                            add(
+                                GuideStep(
+                                    GuideTag.Manage,
+                                    manage,
+                                    getString(R.string.guide_manage)
+                                )
+                            )
+                            add(
+                                GuideStep(
+                                    GuideTag.Download,
+                                    download,
+                                    getString(R.string.guide_download)
+                                )
+                            )
+                            add(
+                                GuideStep(
+                                    GuideTag.Controller,
+                                    controller,
+                                    getString(R.string.guide_controller)
+                                )
+                            )
+                            add(
+                                GuideStep(
+                                    GuideTag.Multiplayer,
+                                    multiplayer,
+                                    getString(R.string.guide_multiplayer)
+                                )
+                            )
+                            add(
+                                GuideStep(
+                                    GuideTag.Theme2,
+                                    setting,
+                                    getString(R.string.guide_theme2)
+                                )
+                            )
+                            add(
+                                GuideStep(
+                                    GuideTag.ShareLog,
+                                    home,
+                                    getString(R.string.guide_share_log)
+                                )
+                            )
+                            // 皮肤模型引导：关闭皮肤模型显示时视图不可见，GuideUtil 自动跳过
+                            add(
+                                GuideStep(
+                                    GuideTag.SkinModel,
+                                    UIManager.instance.mainUI.skinViewer,
+                                    getString(R.string.guide_skin_model)
+                                )
+                            )
                         }.toTypedArray()
                     )
                 }
@@ -510,7 +566,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
 
     /** 按当前亮暗模式加载主界面背景（Theme.getBackground 按亮暗动态返回）。
      *  ThemeEngine 的刷新回调是全局 Handler 异步排队，Activity 销毁后仍未执行的
-     *  回调无法通过 onDestroy 注销取消，这里需防 Glide 对已销毁 Activity 加载崩溃 */
+     *  回调会持有已销毁实例，这里需跳过 */
     private fun loadBackground() {
         if (isDestroyed || isFinishing) return
         ImageUtil.loadInto(

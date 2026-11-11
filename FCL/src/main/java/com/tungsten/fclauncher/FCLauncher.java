@@ -188,6 +188,8 @@ public class FCLauncher {
     private static String[] rebaseArgs(FCLConfig config, String libraryPath) {
         ArrayList<String> argList = new ArrayList<>(Arrays.asList(config.getArgs()));
         argList.add(0, config.getJavaPath() + "/bin/java");
+        // 游戏侧 GL 库：直接取渲染器自己的 GL 库路径（渲染器只剩三个内置的，没有包装层）
+        String glLibName = config.getRenderer().getGLPath();
         String[] args = new String[argList.size()];
         for (int i = 0; i < argList.size(); i++) {
             String a = argList.get(i);
@@ -195,7 +197,7 @@ public class FCLauncher {
                 a = "-Djava.library.path=${natives_directory}";
             }
             a = a.replace("${natives_directory}", libraryPath);
-            args[i] = a.replace("${gl_lib_name}", config.getRenderer().getGLPath())
+            args[i] = a.replace("${gl_lib_name}", glLibName)
                     .replace("${egl_lib_name}", config.getRenderer().getEGLPath());
         }
         return args;
@@ -290,37 +292,25 @@ public class FCLauncher {
 
     private static void addRendererEnv(FCLConfig config, HashMap<String, String> envMap) {
         addRendererEnvInner(config, envMap);
-        // SDL 需要独立的 GL/EGL 库绝对路径（GL 用渲染器 GL 库、EGL 用渲染器 EGL 库）。
-        // 必须对所有渲染器路径生效（插件渲染器在 inner 中途 return）
         Renderer renderer = config.getRenderer();
+        // SDL 需要独立的 GL/EGL 库绝对路径（GL 用渲染器的 GL 库、EGL 用渲染器的 EGL 库）
         String egl = envMap.get("POJAVEXEC_EGL");
         if (egl != null && !egl.startsWith("/")) {
             File candidate = new File(rendererLibPath(renderer), egl);
-            // 仅当库真实打包在渲染器目录内才给 SDL 绝对路径；
+            // 仅当库真实打包在 native 目录内才给 SDL 绝对路径；
             // 不在目录内（如系统 EGL libEGL.so）交给 SDL 按自身默认解析
-            if (candidate.isFile()) {
-                egl = candidate.getAbsolutePath();
-            } else {
-                egl = null;
-            }
+            egl = candidate.isFile() ? candidate.getAbsolutePath() : null;
         }
         if (egl != null) {
             envMap.put("SDL_EGL_LIBRARY", egl);
         }
         String gl = renderer.getGlName();
         if (!gl.isEmpty()) {
-            // v1 插件约定：glName 以 / 开头表示相对插件 nativeLibraryDir（与 eglName 一致），须拼上插件目录
-            if (gl.startsWith("/")) {
-                if (!renderer.getPath().isEmpty()) {
-                    gl = renderer.getPath() + gl;
-                }
-            } else {
-                gl = rendererLibPath(renderer) + "/" + gl;
-            }
-            // 与 SDL_EGL_LIBRARY 同策略：路径不存在时不设置，交给 SDL 按自身默认解析
-            if (new File(gl).isFile()) {
-                envMap.put("SDL_OPENGL_LIBRARY", gl);
-            }
+            gl = rendererLibPath(renderer) + "/" + gl;
+        }
+        // 与 SDL_EGL_LIBRARY 同策略：路径不存在时不设置，交给 SDL 按自身默认解析
+        if (!gl.isEmpty() && new File(gl).isFile()) {
+            envMap.put("SDL_OPENGL_LIBRARY", gl);
         }
     }
 
@@ -334,58 +324,8 @@ public class FCLauncher {
 
     private static void addRendererEnvInner(FCLConfig config, HashMap<String, String> envMap) {
         Renderer renderer = config.getRenderer();
-        if (!renderer.getPath().isEmpty()) {
-            if (!renderer.getPojavRendererId().isEmpty()) {
-                envMap.put("POJAV_RENDERER", renderer.getPojavRendererId());
-            }
-            String eglName = renderer.getEglName();
-            if (eglName.startsWith("/")) {
-                eglName = renderer.getPath() + eglName;
-            }
-            List<String> envList;
-            envMap.put("POJAVEXEC_EGL", eglName);
-            envList = renderer.getPojavEnv();
-            if (envList != null) {
-                envList.forEach(env -> {
-                    String[] split = env.split("=");
-                    if (split[0].equals("DLOPEN") || split.length < 2) {
-                        return;
-                    }
-                    if (split[0].equals("LIB_MESA_NAME")) {
-                        envMap.put(split[0], renderer.getPath() + "/" + split[1]);
-                    } else if (split[0].equals("MESA_LIBRARY")) {
-                        envMap.put(split[0], renderer.getPath() + "/" + split[1]);
-                    } else {
-                        envMap.put(split[0], split[1]);
-                    }
-                });
-            }
-            // 运行时才能确定的路径类 env 补全：只补缺，不覆盖插件显式设置的值
-            if (!envMap.containsKey("MESA_GLSL_CACHE_DIR")) {
-                envMap.put("MESA_GLSL_CACHE_DIR", config.getContext().getCacheDir().getAbsolutePath());
-            }
-            if ("gallium_virgl".equals(envMap.get("POJAV_RENDERER")) && !envMap.containsKey("VTEST_SOCKET_NAME")) {
-                envMap.put("VTEST_SOCKET_NAME", new File(config.getContext().getCacheDir(), ".virgl_test").getAbsolutePath());
-            }
-            // 插件目录内带 virgl test server 时交给原生侧从该绝对路径加载（原生默认只在主 APK 目录找）
-            File vts = new File(rendererLibPath(renderer), "libvirgl_test_server.so");
-            if (vts.isFile()) {
-                envMap.put("VIRGL_TEST_SERVER", vts.getAbsolutePath());
-            }
-            return;
-        }
-        if (renderer.isEqual(Renderer.ID_GL4ES) || renderer.isEqual(Renderer.ID_VGPU)) {
-            envMap.put("LIBGL_ES", "2");
-            envMap.put("LIBGL_MIPMAP", "3");
-            envMap.put("LIBGL_NORMALIZE", "1");
-            envMap.put("LIBGL_NOINTOVLHACK", "1");
-            envMap.put("LIBGL_NOERROR", "1");
-            if (renderer.getId().equals(Renderer.ID_GL4ES)) {
-                envMap.put("POJAV_RENDERER", "opengles2");
-            } else {
-                envMap.put("POJAV_RENDERER", "opengles2_vgpu");
-            }
-        } else if (renderer.isEqual(Renderer.ID_NGGL4ES)) {
+        if (renderer.isEqual(Renderer.ID_NGGL4ES)) {
+            // Krypton Wrapper（libng_gl4es.so）：1.17.1 及更早的渲染器，也是认不出版本时的兜底
             envMap.put("LIBGL_USE_MC_COLOR", "1");
             envMap.put("DLOPEN", "libspirv-cross-c-shared.so");
             envMap.put("LIBGL_GL", "31");
@@ -393,14 +333,12 @@ public class FCLauncher {
             envMap.put("LIBGL_NORMALIZE", "1");
             envMap.put("LIBGL_NOINTOVLHACK", "1");
             envMap.put("LIBGL_NOERROR", "1");
-            // TODO: set NGG_DIR_PATH to custom path
             envMap.put("POJAV_RENDERER", "opengles3");
             envMap.put("POJAVEXEC_EGL", "libEGL.so");
         } else if (renderer.isEqual(Renderer.ID_MOBILEGLUES)) {
             // 内置 MobileGlues：libmobileglues.so 同时导出 GL 与 EGL 入口（glName == eglName）。
             // POJAV_RENDERER=opengles3 命中 egl_bridge.c 的 "opengles" 前缀分支，走 GL4ES 桥接表，
-            // 不会加载 Vulkan；POJAVEXEC_EGL=libmobileglues.so 是 native sdl_hook 已特判的名字。
-            // 环境变量与独立插件 APK 的 v1 元数据保持一致，只是不再需要那个 APK。
+            // **不会加载 Vulkan**；POJAVEXEC_EGL=libmobileglues.so 是 native sdl_hook 已特判的名字。
             envMap.put("LIBGL_ES", "3");
             envMap.put("LIBGL_EGL", "libmobileglues.so");
             envMap.put("POJAV_RENDERER", "opengles3");
@@ -409,21 +347,14 @@ public class FCLauncher {
             // MobileGlues 的 config.json / latest.log / glsl_cache.tmp 都放在这个目录里，
             // 指向 FCL 自己的应用目录后不再需要额外的存储权限
             envMap.put("MG_DIR_PATH", MobileGluesConfig.ensureDir(config.getContext()));
-        } else {
-            // VirGL/Freedreno 已剥离为插件（走上方提前返回）；此分支只剩 ZINK
-            if (renderer.isEqual(Renderer.ID_ZINK)) {
-                envMap.put("MESA_GLSL_CACHE_DIR", config.getContext().getCacheDir().getAbsolutePath());
-                envMap.put("MESA_GL_VERSION_OVERRIDE", "4.6");
-                envMap.put("MESA_GLSL_VERSION_OVERRIDE", "460");
-                envMap.put("force_glsl_extensions_warn", "true");
-                envMap.put("allow_higher_compat_version", "true");
-                envMap.put("allow_glsl_extension_directive_midshader", "true");
-                envMap.put("POJAV_RENDERER", "opengles3_desktopgl_zink_kopper");
-                envMap.put("LIBGL_ES", "3");
-                envMap.put("POJAVEXEC_EGL", renderer.getEglName());
-            }
         }
+        // ⚠️ MobileGL（ID_MOBILEGL）**没有专属分支，这是刻意保留的现状**：
+        // 1.3.4.3 起 MobileGL 就不走这里设环境变量（POJAVEXEC_EGL / POJAV_RENDERER 都不设置），
+        // 上一个版本实测可用——native 侧靠 SDL_OPENGL_LIBRARY（外层用渲染器 glName 补的绝对路径）
+        // 自行完成 GL 装载。**不要想当然地给它加 MobileGlues 同构的接线**：那会改变
+        // EGL 库与 POJAV_RENDERER 的取值，反而可能弄坏实测可用的行为。
     }
+
 
     private static void setEnv(FCLConfig config, FCLBridge bridge, boolean render) {
         HashMap<String, String> envMap = new HashMap<>();
@@ -525,7 +456,6 @@ public class FCLauncher {
                 } catch (ErrnoException ignore) {
                 }
             }
-//            bridge.dlopen(RendererPlugin.getSelected().getPath() + "/" + RendererPlugin.getSelected().getEglName());
         } else {
             bridge.dlopen(nativeDir + "/" + config.getRenderer().getGlName());
         }

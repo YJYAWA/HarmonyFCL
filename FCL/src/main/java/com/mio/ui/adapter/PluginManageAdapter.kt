@@ -9,7 +9,6 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.mio.plugin.PluginManager
-import com.mio.plugin.RendererPlugin
 import com.tungsten.fcl.R
 import com.tungsten.fcl.databinding.ItemPluginBinding
 import com.tungsten.fcllibrary.component.theme.ThemeEngine
@@ -23,7 +22,6 @@ class PluginManageAdapter(
     private val onPatcherEnableChange: (Boolean) -> Unit,
     private val onPatcherConfigure: () -> Unit,
     private val onEnableChange: (PluginManager.PluginApp, Boolean) -> Unit,
-    private val onConfigure: (PluginManager.PluginApp) -> Unit,
     private val onUninstall: (PluginManager.PluginApp) -> Unit,
 ) : ListAdapter<PluginManageAdapter.Item, PluginManageAdapter.Holder>(DIFF) {
 
@@ -102,10 +100,6 @@ class PluginManageAdapter(
             onEnableChange(item.app, checked)
         }
 
-        // v2 渲染器插件的可配置环境变量入口（禁用状态下不可配置）
-        val configurable = item.enabled && RendererPlugin.hasConfigurableEnvs(item.app.packageName)
-        binding.config.isVisible = configurable
-        binding.config.setOnClickListener { if (configurable) onConfigure(item.app) }
     }
 
     /** 复用时先摘掉监听再设状态，避免滚动中误触发开关回调 */

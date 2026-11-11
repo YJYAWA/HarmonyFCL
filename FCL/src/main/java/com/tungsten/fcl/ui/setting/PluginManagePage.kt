@@ -7,12 +7,10 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.mio.plugin.MioLibPatcherManager
 import com.mio.plugin.PluginManager
-import com.mio.plugin.RendererPlugin
 import com.mio.ui.adapter.PluginManageAdapter
 import com.mio.ui.adapter.PluginManageAdapter.Item
 import com.mio.ui.adapter.SpacingItemDecoration
 import com.mio.ui.dialog.MioLibPatcherDialog
-import com.mio.ui.dialog.RendererEnvDialog
 import com.tungsten.fcl.R
 import com.tungsten.fcl.databinding.PageSettingListBinding
 import com.tungsten.fclcore.task.Task
@@ -57,7 +55,6 @@ class PluginManagePage(context: Context?, id: Int) :
                 PluginManager.refreshAll(context)
                 reload()
             },
-            onConfigure = ::showEnvConfig,
             onUninstall = ::uninstall,
         )
         binding.settingList.adapter = adapter
@@ -103,18 +100,6 @@ class PluginManagePage(context: Context?, id: Int) :
         binding.emptyView.isVisible = items.none { it is Item.PluginItem }
     }
 
-    /** v2 渲染器插件的环境变量配置对话框（确认后立即保存并刷新渲染器列表） */
-    private fun showEnvConfig(app: PluginManager.PluginApp) {
-        val specs = RendererPlugin.getConfigurableEnvs(app.packageName)
-        if (specs.isEmpty()) return
-        RendererEnvDialog(
-            context,
-            app.label,
-            specs,
-        ) { values ->
-            RendererPlugin.updateEnvConfigs(context, app.packageName, values)
-        }.show()
-    }
 
     private fun uninstall(app: PluginManager.PluginApp) {
         try {

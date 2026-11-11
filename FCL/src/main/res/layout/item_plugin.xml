@@ -57,6 +57,8 @@
         android:layout_height="wrap_content"
         android:contentDescription="@string/plugin_enable" />
 
+
+
     <com.tungsten.fcllibrary.component.view.FCLImageButton
         android:id="@+id/config"
         android:layout_width="30dp"

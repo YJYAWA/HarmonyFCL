@@ -28,8 +28,11 @@ import org.junit.Test
  */
 class InstanceAutoFixTest {
 
-    /** 用户手选的"非默认"渲染器，代表一切可能出现的既有取值 */
-    private val userPick = Renderer.ID_ZINK
+    /**
+     * 用户手选的"非默认"渲染器。本 fork 只剩三个内置渲染器，这里用 GL4ES 的 ID ——
+     * 它是**已移除**的渲染器 ID，正好代表"存档里残留的旧取值"这种最坏情况。
+     */
+    private val userPick = Renderer.ID_GL4ES
 
     /**
      * 远古版本全量清单（用户指定）。分两个变体：
@@ -188,7 +191,7 @@ class InstanceAutoFixTest {
         val versions = listOf("26.3", "26.3.1", "26.4", "27.0")
         val currents = listOf(
             Renderer.ID_MOBILEGLUES, Renderer.ID_NGGL4ES, Renderer.ID_MOBILEGL,
-            userPick, Renderer.ID_GL4ES, Renderer.ID_VIRGL
+            userPick, Renderer.ID_GL4ES
         )
         for (v in versions) {
             for (cur in currents) {

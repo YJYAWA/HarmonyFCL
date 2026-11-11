@@ -144,8 +144,8 @@ android {
         //   versionName 与上游同步（FCL 自身有基于 versionName 的解析，不能自作主张）
         //   versionCode 取上游 +1，与官方包区分开——本 fork 包名是 com.harmony.fcl，
         //   本就可与官方版共存，versionCode 只用于自己这边的升级判定
-        versionCode = 1344
-        versionName = "1.3.4.3"
+        versionCode = 1346
+        versionName = "1.3.4.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
@@ -389,7 +389,7 @@ dependencies {
     implementation(libs.touchcontroller)
     implementation(libs.palette.ktx)
     implementation(libs.gamepad.remapper)
-    implementation(libs.segmented.button)
+    // SegmentedButton 依赖已移除：渲染器/控件 UI 大改后没有任何代码使用它
     implementation(libs.datastore)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.room.runtime)

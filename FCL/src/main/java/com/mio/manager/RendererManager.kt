@@ -3,21 +3,45 @@ package com.mio.manager
 import android.content.Context
 import com.mio.data.Renderer
 import com.mio.plugin.DriverPlugin
-import com.mio.plugin.RendererPlugin
 import com.tungsten.fcl.FCLApp
 import com.tungsten.fcl.R
 import java.io.File
 
+/**
+ * 内置渲染器表。
+ *
+ * ⚠️ **本 fork 只提供三个渲染器：MobileGlues、MobileGL、Krypton Wrapper。**
+ * GL4ES / VGPU / Zink / VirGL / Freedreno 以及**第三方渲染器插件**都已移除
+ * （2026-11 起，见 README 的第 16 项改动）。原因是这三档已经按 MC 版本无缝覆盖全部版本，
+ * 多出来的那些只会让用户选到一个跑不起来的渲染器：
+ *
+ * | MC 版本 | 渲染器 |
+ * | --- | --- |
+ * | 1.17.1 及更早 | Krypton Wrapper |
+ * | 1.18 ~ 26.2 | MobileGlues |
+ * | >= 26.3 | MobileGL |
+ *
+ * 实际选择由 [com.mio.autofix.InstanceAutoFix.rendererFor] 强制决定，用户手选会被覆盖。
+ *
+ * 注意 `ProcessService` 里还有一份 **Holy-GL4ES** 的 `Renderer` 对象，那是给
+ * Forge/NeoForge 安装器进程用的（`launchAPIInstaller`，`render=false`），
+ * **不是**用户可选渲染器，所以 `Renderer.ID_GL4ES` 常量仍保留。
+ */
 object RendererManager {
     /** MobileGL 的 .so 名。[RENDERER_MOBILEGL] 与 [canUseMobileGL] 共用，避免两处写歪。 */
     private const val MOBILEGL_LIB = "libMobileGL.so"
 
-    lateinit var RENDERER_GL4ES: Renderer
-    lateinit var RENDERER_VGPU: Renderer
-    lateinit var RENDERER_ZINK: Renderer
-    lateinit var RENDERER_NGGL4ES: Renderer
     lateinit var RENDERER_MOBILEGLUES: Renderer
     lateinit var RENDERER_MOBILEGL: Renderer
+    lateinit var RENDERER_NGGL4ES: Renderer
+
+    /**
+     * 内部用的 GL4ES：**不进 [rendererList]、用户选不到**。
+     * 只给安装器 / Jar 执行器这类"要跑个 GL 程序但不是玩游戏"的进程用
+     * （`JarExecutorHelper` / `JarExecutorLauncher`；`ProcessService` 另有自己的一份同名对象）。
+     */
+    lateinit var INTERNAL_GL4ES: Renderer
+
     private var isInit = false
 
     @JvmStatic
@@ -33,9 +57,10 @@ object RendererManager {
         if (isInit) return
         isInit = true
         rendererList.clear()
-        RENDERER_GL4ES = Renderer(
+
+        INTERNAL_GL4ES = Renderer(
             "Holy-GL4ES",
-            context.getString(R.string.settings_fcl_renderer_gl4es),
+            "",
             "libgl4es_114.so",
             "libEGL.so",
             "",
@@ -43,37 +68,8 @@ object RendererManager {
             null,
             Renderer.ID_GL4ES,
             "",
-            "1.21.4"
+            ""
         )
-
-
-        RENDERER_VGPU = Renderer(
-            "VGPU",
-            context.getString(R.string.settings_fcl_renderer_vgpu),
-            "libvgpu.so",
-            "libEGL.so",
-            "",
-            null,
-            null,
-            Renderer.ID_VGPU,
-            "",
-            "1.16.5"
-        )
-
-        RENDERER_ZINK = Renderer(
-            "Zink",
-            context.getString(R.string.settings_fcl_renderer_zink),
-            "libglxshim.so",
-            "libEGL_mesa.so",
-            "",
-            null,
-            null,
-            Renderer.ID_ZINK,
-            "",
-            "26.3-snapshot-3",
-            displayMaxMCver = "26.2"
-        )
-
 
         RENDERER_NGGL4ES = Renderer(
             "Krypton Wrapper",
@@ -98,7 +94,7 @@ object RendererManager {
             null,
             null,
             Renderer.ID_MOBILEGLUES,
-            // 1.3.4.0 起下界由 1.17 改为 1.18：1.17.1 及更早一律 Krypton Wrapper
+            // 下界 1.18：1.17.1 及更早一律 Krypton Wrapper
             "1.18",
             ""
         )
@@ -108,7 +104,6 @@ object RendererManager {
         // minMCver 是 26.3：`LauncherHelper.checkRenderer` 拿它做上下界判断，
         // 低于它的版本留着这个渲染器会**每次启动弹一个不可取消的对话框**，
         // 所以 `InstanceAutoFix` 必须保证 <26.3 的实例不会留着 MobileGL。
-        // 没有上界：26.4 起 MC 默认走 Vulkan，本项目另有 options.txt 兜底。
         RENDERER_MOBILEGL = Renderer(
             "MobileGL",
             context.getString(R.string.settings_fcl_renderer_mobilegl),
@@ -122,7 +117,6 @@ object RendererManager {
             ""
         )
 
-        RendererPlugin.init(context)
         addRenderer()
         DriverPlugin.init(context)
     }
@@ -133,23 +127,11 @@ object RendererManager {
         // 加载不起来的渲染器。不注册的话 getRenderer 会静默回落 Krypton Wrapper。
         if (canUseMobileGL()) rendererList.add(RENDERER_MOBILEGL)
         rendererList.add(RENDERER_NGGL4ES)
-        rendererList.add(RENDERER_GL4ES)
-        rendererList.add(RENDERER_VGPU)
-        rendererList.add(RENDERER_ZINK)
-        rendererList.addAll(RendererPlugin.rendererList)
     }
 
     fun refresh(context: Context) {
-        RendererPlugin.refresh(context)
         rendererList.clear()
         addRenderer()
-    }
-
-    /** 原位替换同 id 的插件渲染器实例（v2 环境变量配置变化后调用），已初始化时才生效 */
-    fun replaceRenderer(renderer: Renderer) {
-        if (!isInit) return
-        rendererList.removeIf { it.id == renderer.id }
-        rendererList.add(renderer)
     }
 
     /**
@@ -160,7 +142,7 @@ object RendererManager {
      * libMobileGL.so —— 选中它照样是加载失败。这里要回答的是包的问题，不是设备的问题。
      *
      * `nativeLibraryDir` 是**本进程**实际加载 .so 的目录。本工程
-     * `useLegacyPackaging = true`（`FCL/build.gradle.kts:218`）意味着安装时 .so 会被解到
+     * `useLegacyPackaging = true`（`FCL/build.gradle.kts`）意味着安装时 .so 会被解到
      * 那里，所以查文件存不存在是准的。若将来改成 `extractNativeLibs = false`，.so 会留在
      * APK 里、这个目录下什么都没有，本判据会**退化成永远 false**（表现是 26.3 实例静默留在
      * MobileGlues 上黑屏）—— 那时得换别的办法，但仍然不能退回按 ABI 判。

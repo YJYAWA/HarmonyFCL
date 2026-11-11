@@ -35,7 +35,6 @@
     <string name="plugin_miolibpatcher_sable_desc">Standardmäßig aktiviert (keine Eigenschaft gesetzt); Deaktivieren erzwingt die Deaktivierung des Rapier-Patchs</string>
     <string name="plugin_miolibpatcher_asm">ASM-Hintertür</string>
     <string name="plugin_miolibpatcher_asm_desc">Entfernt die ASM-5.0.4-Prüfung für Kompatibilität mit älteren Mods wie AE1 (betrifft alle ASM-5.0.4-Mods, mit Vorsicht verwenden)</string>
-    <string name="plugin_env_config">Konfigurieren</string>
     <string name="about_sponsor">Sponsoren</string>
     <string name="about_source">Quellcode</string>
     <string name="about_desc">Fold Craft Launcher ist ein Launcher, um Minecraft: Java Edition auf Android-Geräten zu starten.\n\nFold Craft Launcher wurde vom FCL-Team entwickelt.\n\nDie meisten Funktionen von Fold Craft Launcher basieren auf HMCLCore. Der Launcher verwendet und zitiert Teile des Codes von PojavLauncher und Boat. Wenn Sie diesen Launcher verbreiten möchten, halten Sie sich bitte an die GPL-v3-Lizenz.</string>
@@ -548,7 +547,6 @@
     <string name="modpack_type_mcbbs">MCBBS-Typ</string>
     <string name="modpack_type_hmcl">HMCL-Typ</string>
     <string name="modpack_type_mcbbs_export">Kann von FCL, HMCL und MultiMC importiert werden</string>
-    <string name="modpack_type_multimc_export">Kann von FCL, HMCL und MultiMC importiert werden</string>
     <string name="modpack_type_server">Automatisches Update des Modpacks vom Server</string>
     <string name="modpack_type_server_export">Ermöglicht dem Serverbesitzer, das Spielprofil remote zu aktualisieren</string>
     <string name="modpack_type_server_malformed">Ungültiges Modpack-Manifest. Kontaktieren Sie den Hersteller des Modpack-Servers, um dieses Problem zu beheben.</string>
@@ -661,7 +659,6 @@
     <string name="settings_fcl_controller">Controller</string>
     <string name="settings_fcl_vulkan_driver_system">System-Vulkan-Treiber verwenden</string>
     <string name="settings_fcl_renderer">OpenGL-Implementierung (Renderer)</string>
-    <string name="settings_fcl_renderer_vgpu">VGPU (OpenGL 2.1+)</string>
     <string name="settings_fcl_driver">Vulkan-Treiber</string>
     <string name="settings_download_netdisk">Netdisk(Qıtayda qullanğanlar içün tevsiye etile)</string>
     <string name="settings_game">Spieleinstellungen</string>
@@ -869,7 +866,6 @@
     <string name="import_java_wrong_file">Nur tar.xz-Dateien werden für den Import unterstützt.</string>
     <string name="import_java_error">Es wurde festgestellt, dass die von Ihnen importierte Java-Umgebung möglicherweise nicht für die Verwendung auf dem aktuellen Gerät vorgesehen ist. Die Ausführung könnte zu einem Launcher-Absturz führen. Möchten Sie den Import fortsetzen?</string>
     <string name="manage_version">Versions-Manager</string>
-    <string name="select_renderer">Renderer auswählen</string>
     <string name="open_link_failed">Automatischer Browserstart fehlgeschlagen. Link wurde automatisch kopiert. Bitte öffnen Sie den Browser manuell und fügen Sie ihn ein.</string>
     <string name="launch">Starten</string>
     <string name="tip_hide_menu_view">Menü ist ausgeblendet. Drücken Sie die Lautstärketaste, um das Menü zu öffnen.</string>

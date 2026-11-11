@@ -37,7 +37,6 @@
     <string name="plugin_miolibpatcher_sable_desc">預設開啟（不設定屬性）；關閉時設定屬性強制停用 Rapier 補丁</string>
     <string name="plugin_miolibpatcher_asm">ASM 後門</string>
     <string name="plugin_miolibpatcher_asm_desc">移除 ASM 5.0.4 校驗以相容 AE1 等舊模組（影響所有 ASM 5.0.4 模組，請謹慎啟用）</string>
-    <string name="plugin_env_config">配置</string>
     <string name="about_sponsor">贊助</string>
     <string name="about_source">開源</string>
     <string name="about_desc">Fold Craft Launcher 係一個 Android Minecraft 啟動器，讓用戶能夠喺 Android 設備上啟動 Minecraft: Java Edition。\n\nFold Craft Launcher 由 FCL-Team 開發。\n\nFold Craft Launcher 嘅主要功能係基於 HMCLCore 修改而成。\n\n該應用借鑒和引用咗一啲 PojavLauncher 同 Boat 嘅源碼，所以如果你要傳播分發該軟件，請遵循 GPL-v3 協議。</string>
@@ -553,6 +552,8 @@
     <string name="menu_settings_send_key">發送鍵值</string>
     <string name="menu_settings_send_key_button">發送</string>
     <string name="menu_settings_soft_keyboard_adjust">禁用軟鍵盤自適應</string>
+    <string name="menu_settings_ime_magnifier_auto_show">輸入時預設彈出放大鏡</string>
+    <string name="game_magnifier_show">顯示遊戲放大鏡</string>
     <string name="menu_settings_item_bar_scale">物品欄縮放</string>
     <string name="menu_settings_item_bar_scale_width">物品欄縮放（寬度）</string>
     <string name="menu_settings_item_bar_scale_height">物品欄縮放（高度）</string>
@@ -631,7 +632,6 @@
     <string name="modpack_type_mcbbs_export">可以被 FCL，HMCL 同 MultiMC 導入</string>
     <string name="modpack_type_modrinth">Modrinth</string>
     <string name="modpack_type_multimc">MultiMC</string>
-    <string name="modpack_type_multimc_export">可以被 FCL，HMCL 同 MultiMC 導入</string>
     <string name="modpack_type_server">伺服器自動更新整合包</string>
     <string name="modpack_type_server_export">允許伺服器管理員遠程更新遊戲客戶端</string>
     <string name="modpack_type_server_malformed">伺服器整合包配置格式錯誤，請聯繫伺服器管理員解決此問題</string>
@@ -799,7 +799,6 @@
     <string name="settings_fcl_controller">控制</string>
     <string name="settings_fcl_vulkan_driver_system">使用系統Vulkan驅動</string>
     <string name="settings_fcl_renderer">OpenGL實作方式 (渲染器)</string>
-    <string name="settings_fcl_renderer_vgpu">VGPU (OpenGL 2.1+)</string>
     <string name="settings_fcl_driver">Vulkan驅動</string>
     <string name="settings_download_netdisk">網盤</string>
     <string name="settings_game">遊戲設置</string>
@@ -1016,7 +1015,6 @@
     <string name="import_java_wrong_file">僅支持導入tar.xz文件。</string>
     <string name="import_java_error">檢測到你導入嘅Java可能唔係畀當前設備使用嘅，使用佢啟動可能會造成程序崩潰，是否繼續導入?</string>
     <string name="manage_version">管理版本</string>
-    <string name="select_renderer">選擇渲染器</string>
     <string name="open_link_failed">未能自動跳轉至瀏覽器，已自動複製鏈接，請手動打開瀏覽器粘貼進入。</string>
     <string name="launch">啟動</string>
     <string name="tip_hide_menu_view">菜單按鍵已隱藏，按下音量鍵打開菜單。</string>

@@ -379,10 +379,6 @@ class VersionSettingPage(
                 }.show()
             }
 
-            VersionSettingTag.INSTALL_RENDERER -> installDialog(
-                "https://github.com/ShirosakiMio/FCLRendererPlugin/releases/tag/Renderer",
-                "https://pan.quark.cn/s/a9f6e9d860d9"
-            )
 
             VersionSettingTag.EDIT_DRIVER -> {
                 val versionSetting =
@@ -449,12 +445,8 @@ class VersionSettingPage(
                     )
                     builder.create().show()
                 }
-                adapter.update(
-                    lastVersionSetting,
-                    modpack.get(),
-                    enableSpecificSettings.get(),
-                    usedMemory.get()
-                )
+                // 仅增删随开关显隐的驱动行，不触发全量重绑，保留开关自身的滑动动画
+                adapter.updateVulkanDriverRow()
             }
 
             else -> {}

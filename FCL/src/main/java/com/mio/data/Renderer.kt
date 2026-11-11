@@ -19,11 +19,14 @@ data class Renderer(
     val displayMaxMCver: String = ""
 ) {
     companion object {
+        /**
+         * GL4ES。**不再是可选渲染器**：只给 `ProcessService` 里那份 Holy-GL4ES
+         * （Forge/NeoForge 安装器进程用，`launchAPIInstaller` 不建 GL 上下文）构造对象用。
+         * 用户侧的渲染器只有 [ID_MOBILEGLUES] / [ID_MOBILEGL] / [ID_NGGL4ES] 三个。
+         */
         const val ID_GL4ES = "f7e985d8-6d4c-f63c-d9f1-06074dab823a"
-        const val ID_VIRGL = "417a7a93-d9b4-98b9-ec6e-1ea400259c1f"
-        const val ID_VGPU = "0fb718e4-64e3-83d4-a974-8204ea1d9f9f"
-        const val ID_ZINK = "18d93f17-ff53-a319-fa61-58709a77bf87"
-        const val ID_FREEDRENO = "8d427e6c-9d22-2d19-db0c-3b9ac2c1543f"
+
+        /** Krypton Wrapper（libng_gl4es.so），1.17.1 及更早的兜底渲染器 */
         const val ID_NGGL4ES = "e7b90ed6-e518-4d4e-93dc-5c7133cd5b31"
 
         /** 内置 MobileGlues（libmobileglues.so），ID 一旦发布不可更改 */

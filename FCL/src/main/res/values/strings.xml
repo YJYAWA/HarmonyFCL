@@ -44,6 +44,7 @@
     <string name="plugin_type_driver">Driver</string>
     <string name="plugin_type_native">Native Library</string>
     <string name="plugin_enable">Enable</string>
+    <string name="plugin_env_config">Configure environment variables</string>
     <string name="plugin_uninstall">Uninstall</string>
     <string name="plugin_miolibpatcher_name" translatable="false">MioLibPatcher</string>
     <string name="plugin_miolibpatcher_desc">JVM bytecode patch that fixes mod compatibility issues on Android</string>
@@ -53,7 +54,6 @@
     <string name="plugin_miolibpatcher_sable_desc">Enabled by default (no property is set); disable to force-disable the Rapier patch</string>
     <string name="plugin_miolibpatcher_asm">ASM backdoor</string>
     <string name="plugin_miolibpatcher_asm_desc">Removes the ASM 5.0.4 API check to support older mods like AE1 (affects all ASM 5.0.4 mods, use with caution)</string>
-    <string name="plugin_env_config">Configure</string>
     <string name="about_launcher" translatable="false">Fold Craft Launcher</string>
     <string name="about_developer" translatable="false">FCL-Team</string>
     <string name="about_sponsor">Sponsor</string>
@@ -584,6 +584,11 @@
     <string name="install_new_game_malformed">Invalid Name</string>
     <string name="install_success">Installed successfully.</string>
 
+    <string name="modpack_completion_confirm">The following modpack files are missing and will be restored automatically. If you deleted or updated them on purpose, skip this time or disable auto-restore.\n%s</string>
+    <string name="modpack_completion_continue">Restore</string>
+    <string name="modpack_completion_skip">Skip this time</string>
+    <string name="modpack_completion_disable">Disable auto-restore</string>
+
     <string name="jar_execute">Execute Jar</string>
     <string name="jar_execute_custom_args">Execute with custom args</string>
     <string name="jar_executor_crash_title">Jar Executor Crashed</string>
@@ -705,6 +710,8 @@
     <string name="menu_settings_gamepad_input_mode_mapped">Mapped</string>
     <string name="menu_settings_gamepad_input_mode_sdl_direct">SDL Direct</string>
     <string name="menu_settings_sdl_auto_show_ime">Auto Show IME (SDL)</string>
+    <string name="menu_settings_ime_magnifier_auto_show">Show Magnifier by Default While Typing</string>
+    <string name="game_magnifier_show">Show Game Magnifier</string>
     <string name="gamepad_mode_prompt_title">Gamepad Input Mode</string>
     <string name="gamepad_mode_prompt_description">A gamepad input was detected. Choose how gamepad input should be handled:</string>
     <string name="gamepad_mode_prompt_mapped_summary">Map gamepad buttons and sticks to virtual keyboard and mouse. Suitable for older versions or games without native gamepad support.</string>
@@ -806,7 +813,6 @@
     <string name="modpack_type_curseforge">CurseForge</string>
     <string name="modpack_type_curseforge_export">Can be imported by the CurseForge app and most launchers</string>
     <string name="modpack_type_multimc">MultiMC</string>
-    <string name="modpack_type_multimc_export">Can be imported by FCL, HMCL and MultiMC</string>
     <string name="modpack_type_server">Auto-Update Modpack from Server</string>
     <string name="modpack_type_server_export">Allows server owner to update the game instance remotely</string>
     <string name="modpack_type_server_malformed">Invalid modpack manifest, please refer to the server modpack maker to fix this issue.</string>
@@ -1060,6 +1066,8 @@
 
     <string name="settings_advanced_dont_check_game_completeness">Do not check game integrity</string>
     <string name="settings_advanced_dont_check_game_completeness_desc">Skip the game file integrity check to speed up startup.</string>
+    <string name="settings_advanced_dont_restore_modpack">Do not restore modpack files</string>
+    <string name="settings_advanced_dont_restore_modpack_desc">Modpack versions automatically restore missing modpack files (including mods) at launch. When enabled, missing files will be left untouched.</string>
     <string name="settings_advanced_dont_check_jvm_validity">Do not check JVM compatibility</string>
     <string name="settings_advanced_dont_check_jvm_validity_desc">Skip the JVM validity check.</string>
     <string name="settings_advanced_dont_check_mod">Do not check Mod compatibility</string>
@@ -1089,9 +1097,6 @@
     <string name="settings_fcl_graphics_backend_desc">Choose the graphics rendering backend. Only effective for 26.2+.</string>
     <string name="settings_fcl_renderer">OpenGL Implementation</string>
     <string name="settings_fcl_renderer_desc">Choose the OpenGL renderer implementation.</string>
-    <string name="settings_fcl_renderer_gl4es" translatable="false">Holy GL4ES (OpenGL 2.1)</string>
-    <string name="settings_fcl_renderer_vgpu">VGPU (OpenGL 2.1+)</string>
-    <string name="settings_fcl_renderer_zink" translatable="false">Kopper Zink (OpenGL 4.6)</string>
     <string name="settings_fcl_renderer_nggl4es">Krypton Wrapper (OpenGL 3.1+)</string>
     <!-- 内置 MobileGlues：随 APK 分发，不需要单独的插件 APK。下界与 RendererManager 的 minMCver 一致（1.18） -->
     <string name="settings_fcl_renderer_mobileglues" translatable="false">MobileGlues (OpenGL 4.0, 1.18+)</string>
@@ -1456,6 +1461,7 @@
     <string name="modpack_download_warn_msg">Before installation, you should understand that most modpacks are designed for PC, so there is a high probability that you will encounter crashes or other issues when trying to launch. This is often not a problem that can be solved at the launcher level. Therefore, you need to understand the relevant knowledge and try to solve the problem yourself or seek help from others (do not ask the launcher developer!).</string>
     <string name="guide_theme2">If you find the color of the text on the right side is not clear, you can click here, then click \"Launcher Settings\", and select \"Secondary Theme Color\"</string>
     <string name="guide_share_log">Long press here to share the game log (latest_game.log).</string>
+    <string name="guide_skin_model">Tap with two fingers on the skin model to open its settings.</string>
     <string name="guide_version_card">Tap the version card to open the version list and manage your versions. Long press to quickly select a version.</string>
     <string name="guide_account">No account yet? Tap here to add one.</string>
     <string name="guide_start">Tap to launch the selected version, long-press to pick a renderer and launch directly.</string>
@@ -1534,7 +1540,6 @@
     <string name="ingame_folder_import_failed">An error occurred while importing the file %1$s!\n%2$s</string>
 
     <string name="manage_version">Manage Versions</string>
-    <string name="select_renderer">Select Renderer</string>
     <string name="open_link_failed">Failed to automatically redirect to the browser. The link has been copied automatically. Please manually open the browser and paste it in.</string>
 
     <string name="launch">Launch</string>
@@ -1633,6 +1638,7 @@
     <string name="version_list_refreshing">Fetching remote version list…</string>
     <string name="skin_settings">Skin Settings</string>
     <string name="skin_solid_layer">3D Skin Layer</string>
+    <string name="skin_tap_sound">Tap Sound Effect</string>
     <string name="animation_idle">Idle</string>
     <string name="animation_walking">Walking</string>
     <string name="animation_running">Running</string>
