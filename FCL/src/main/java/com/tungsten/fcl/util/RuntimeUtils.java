@@ -42,17 +42,17 @@ public class RuntimeUtils {
     }
 
     public static boolean isLatest(String targetDir, String srcDir) throws IOException {
-        File targetFile = new File(targetDir + "/version");
         try (InputStream stream = RuntimeUtils.class.getResourceAsStream(srcDir + "/version")) {
+            // assets 未声明版本时视为无需安装
             if (stream == null) {
                 return true;
             }
+            long version = Long.parseLong(IOUtils.readFullyAsString(stream).trim());
+            File targetFile = new File(targetDir + "/version");
+            if (!targetFile.exists()) return false;
+            String installedVersion = FileUtils.readText(targetFile).trim();
+            return !installedVersion.isEmpty() && Long.parseLong(installedVersion) == version;
         }
-        if (!targetFile.exists()) return false;
-        long version = Long.parseLong(IOUtils.readFullyAsString(RuntimeUtils.class.getResourceAsStream(srcDir + "/version")).trim());
-        String installedVersion = FileUtils.readText(targetFile).trim();
-        if (installedVersion.isEmpty()) return false;
-        return targetFile.exists() && Long.parseLong(installedVersion) == version;
     }
 
     @SuppressWarnings("ResultOfMethodCallIgnored")
@@ -182,13 +182,6 @@ public class RuntimeUtils {
         while (tarEntry != null) {
             if (listener != null && !tarEntry.isDirectory()) {
                 listener.onUpdate(tarEntry.getName());
-            }
-            if (tarEntry.getSize() <= 20480) {
-                try {
-                    Thread.sleep(25);
-                } catch (InterruptedException ignored) {
-
-                }
             }
             File destPath = new File(dest, tarEntry.getName());
             if (tarEntry.isSymbolicLink()) {

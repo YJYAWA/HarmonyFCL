@@ -57,3 +57,5 @@ harmony-fcl.jks
 # vendored MobileGL 源码里的本地构建目录与产物（cmake -S third_party/MobileGL -B build-<abi>）
 # 与上面 xxHash 那条不冲突：那条是 `build/`，这条是 `build-<abi>`。
 /third_party/MobileGL/build-*/
+
+/.dsh

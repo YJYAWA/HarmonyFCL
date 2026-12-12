@@ -15,6 +15,7 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.Toast;
 
@@ -54,6 +55,7 @@ import com.tungsten.fcl.control.data.DirectionStyles;
 import com.tungsten.fcl.control.data.QuickInputTexts;
 import com.tungsten.fcl.control.keyboard.LwjglCharSender;
 import com.tungsten.fcl.control.keyboard.TouchCharInput;
+import com.tungsten.fcl.control.view.EditHistory;
 import com.tungsten.fcl.control.view.GameItemBar;
 import com.tungsten.fcl.control.view.InputMagnifierView;
 import com.tungsten.fcl.control.view.LogWindow;
@@ -142,6 +144,9 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
     private FCLTextView rightMenuTitle;
     private FCLTabLayout menuTabs;
     private FCLButton addGroupButton;
+    private LinearLayout editHistoryBar;
+    private FCLButton editHistoryUndoButton;
+    private FCLButton editHistoryRedoButton;
     private RecyclerView rightMenuList;
 
     private MultiplayerDialog multiplayerDialog;
@@ -340,6 +345,7 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
         // 副本在编辑画布立即显示
         setEditorGroupHidden(copy, false);
         rightMenuAdapter.rebuild();
+        viewManager.saveController();
         viewManager.initializeController();
     }
 
@@ -355,6 +361,7 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
             viewGroup.setDataLoaded(true);
             getController().addViewGroup(viewGroup);
             rightMenuAdapter.rebuild();
+            viewManager.saveController();
             viewManager.initializeController();
         });
         dialog.show();
@@ -506,6 +513,16 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
         leftMenuList.addItemDecoration(new SpacingDecoration(
                 Math.round(6 * activity.getResources().getDisplayMetrics().density)));
 
+        // 撤销/恢复操作区（抽屉底部固定、列表之外）：编辑历史由 ViewManager 持有，历史变化刷新置灰态
+        editHistoryBar = findViewById(R.id.edit_history_bar);
+        editHistoryUndoButton = findViewById(R.id.edit_history_undo);
+        editHistoryRedoButton = findViewById(R.id.edit_history_redo);
+        editHistoryUndoButton.setOnClickListener(v -> getViewManager().getEditHistory().undo());
+        editHistoryRedoButton.setOnClickListener(v -> getViewManager().getEditHistory().redo());
+        getViewManager().getEditHistory().setOnChanged(this::updateEditHistoryState);
+        editHistoryBar.setVisibility(isEditMode() ? View.VISIBLE : View.GONE);
+        updateEditHistoryState();
+
         getController().addListener(i -> leftMenuAdapter.rebuild());
         controllerProperty.addListener(invalidate -> {
             setViewGroup(null);
@@ -531,6 +548,9 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
                 if (addGroupButton != null) {
                     addGroupButton.setVisibility(View.GONE);
                 }
+                if (editHistoryBar != null) {
+                    editHistoryBar.setVisibility(View.GONE);
+                }
                 if (rightMenuTitle != null) {
                     rightMenuTitle.setVisibility(View.GONE);
                 }
@@ -545,6 +565,9 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
             }
             if (addGroupButton != null) {
                 addGroupButton.setVisibility(View.VISIBLE);
+            }
+            if (editHistoryBar != null) {
+                editHistoryBar.setVisibility(View.VISIBLE);
             }
             if (rightMenuTitle != null) {
                 rightMenuTitle.setVisibility(View.VISIBLE);
@@ -638,6 +661,7 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
                         group.setName(name);
                         group.setVisibility(visibility);
                         getController().updateViewGroup(group);
+                        viewManager.saveController();
                         rightMenuAdapter.rebuild();
                     }
 
@@ -680,6 +704,7 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
                         setViewGroup(null);
                     }
                     rightMenuAdapter.rebuild();
+                    viewManager.saveController();
                     viewManager.initializeController();
                 });
                 builder.setNegativeButton(null);
@@ -778,6 +803,20 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
         logWindow.setVisibility(menuSetting.isShowLog() || (!isSimulated() && menuSetting.isAutoShowLog()));
     }
 
+    /** 撤销/恢复可用性：空栈半透明置灰禁点（EditHistory 每次记录/回放/清空后回调） */
+    private void updateEditHistoryState() {
+        if (editHistoryUndoButton == null || editHistoryRedoButton == null) {
+            return;
+        }
+        EditHistory history = getViewManager().getEditHistory();
+        boolean canUndo = history.canUndo();
+        boolean canRedo = history.canRedo();
+        editHistoryUndoButton.setEnabled(canUndo);
+        editHistoryUndoButton.setAlpha(canUndo ? 1f : 0.4f);
+        editHistoryRedoButton.setEnabled(canRedo);
+        editHistoryRedoButton.setAlpha(canRedo ? 1f : 0.4f);
+    }
+
     @Override
     public void setup(FCLActivity activity, FCLBridge fclBridge) {
         this.activity = activity;
@@ -844,8 +883,10 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
 
         if (!isSimulated()) {
             inputMagnifier.setup(activity.findViewById(R.id.texture_view), touchCharInput, menuSetting);
-            ImageUtil.loadInto(baseLayout, ThemeEngine.getInstance().getTheme().getBackground(activity));
-            launchProgress.setVisibility(View.VISIBLE);
+            if (menuSetting.isShowLaunchProgress()) {
+                ImageUtil.loadInto(baseLayout, ThemeEngine.getInstance().getTheme().getBackground(activity));
+                launchProgress.setVisibility(View.VISIBLE);
+            }
             assert getBridge() != null;
             gameOption = new GameOption(getBridge().getGameDir());
             touchPad.post(() -> gameItemBar.setup(this, gameOption));
@@ -990,8 +1031,12 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
         }
     }
 
+    /** 游戏是否已渲染首帧（onGraphicOutput 置位），日志窗自动显隐的阶段判断依据 */
+    private boolean graphicOutput = false;
+
     @Override
     public void onGraphicOutput() {
+        graphicOutput = true;
         baseLayout.setBackground(null);
         baseLayout.removeView(launchProgress);
         if (!menuSetting.isShowLog() && menuSetting.isAutoShowLog()) {
@@ -1293,6 +1338,12 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
             case GYRO_INVERT_Y:
                 menuSetting.setInvertGyroscopeY(checked);
                 break;
+            case KEYBOARD_MOUSE_COMPAT:
+                menuSetting.setKeyboardMouseCompat(checked);
+                // 开启：立刻放开捕获，视角改由悬停增量驱动（容器里捕获常失效或产生双光标）
+                // 关闭：交还看门狗，按需要重新请求捕获
+                getInput().onKeyboardMouseCompatChanged();
+                break;
             case PHYSICAL_MOUSE:
                 menuSetting.setPhysicalMouseMode(checked);
                 // 模式切换即时生效：菜单态改用系统指针时释放捕获，改回虚拟指针时立即补回，不等看门狗轮询
@@ -1338,14 +1389,19 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
                 // 后续焦点恢复/onPostResume 会按主题值重放全屏标志
                 ThemeEngine.getInstance().applyAndSave(activity, activity.getWindow(), checked);
                 break;
+            case SHOW_LAUNCH_PROGRESS:
+                // 无即时副作用，下次启动生效
+                menuSetting.setShowLaunchProgress(checked);
+                break;
             case SHOW_LOG:
                 menuSetting.setShowLog(checked);
                 logWindow.setVisibility(menuSetting.isShowLog());
                 break;
             case AUTO_SHOW_LOG:
                 menuSetting.setAutoShowLog(checked);
-                if (baseLayout.getBackground() != null) {
-                    logWindow.setVisibility(menuSetting.isAutoShowLog());
+                // 仅首帧渲染前即时生效（此时日志窗由启动流程接管显隐）；首帧后不再打断现状
+                if (!graphicOutput) {
+                    logWindow.setVisibility(menuSetting.isShowLog() || (!isSimulated() && checked));
                 }
                 break;
             case SDL_AUTO_SHOW_IME:

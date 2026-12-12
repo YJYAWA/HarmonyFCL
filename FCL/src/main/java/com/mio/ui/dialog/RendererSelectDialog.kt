@@ -18,7 +18,7 @@ import java.util.function.Consumer
 class RendererSelectDialog(
     context: Context,
     val isGlobal: Boolean,
-    val callback: Consumer<String>
+    val callback: Consumer<com.mio.data.Renderer>
 ) : FCLDialog(context) {
 
     init {
@@ -44,7 +44,7 @@ class RendererSelectDialog(
                 if (isGlobal) Profiles.getSelectedProfile().globalVersionSetting else Profiles.getSelectedProfile().versionSetting
             versionSetting.renderer = renderer.id
             dismiss()
-            callback.accept(renderer.des)
+            callback.accept(renderer)
         }
         binding.recyclerView.layoutManager = LinearLayoutManager(context)
         binding.recyclerView.addItemDecoration(

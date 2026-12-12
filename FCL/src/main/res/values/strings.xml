@@ -389,6 +389,8 @@
     <string name="edit_view_delete">Delete View</string>
     <string name="edit_bar_cross_group">Cross-Group</string>
     <string name="edit_bar_cross_group_title">Copy or Move to Another Group</string>
+    <string name="edit_history_undo">Undo</string>
+    <string name="edit_history_redo">Redo</string>
     <string name="edit_cross_group">Cross-Group Editing</string>
     <string name="dialog_copy">Copy</string>
     <string name="dialog_move">Move</string>
@@ -439,6 +441,9 @@
     <string name="edit_direction_event_dead_zone">Dead Zone</string>
     <string name="edit_direction_event_can_lock">Forward Lock</string>
     <string name="edit_direction_event_lock_threshold">Lock Threshold</string>
+    <string name="edit_direction_event_swipe_sprint">Swipe Sprint (Only for rocker style)</string>
+    <string name="edit_direction_event_sprint_threshold">Sprint Threshold</string>
+    <string name="edit_direction_event_sprint_keycode">Sprint Keycode</string>
     <string name="edit_direction_event_follow_fix">Fixed</string>
     <string name="edit_direction_event_follow_center">Center Follows Finger</string>
     <string name="edit_direction_event_follow_always">All Parts Follow Finger</string>
@@ -646,7 +651,7 @@
     <string name="menu_control_view_group_copy">Copy view group</string>
     <string name="menu_control_view_group_copy_suffix"> - copy</string>
     <string name="menu_control_view_group_copy_failed">Failed to copy view group</string>
-    <string name="menu_control_view_group_delete">Are you sure to delete this view group?</string>
+    <string name="menu_control_view_group_delete">Are you sure to delete this view group? This operation cannot be undone.</string>
     <string name="menu_control_view_group_name">Name</string>
     <string name="menu_control_view_group_visibility">Initial Visibility</string>
     <string name="menu_control_view_group_exist">The view group already exist</string>
@@ -684,6 +689,7 @@
     <string name="menu_settings_mouse_size">Mouse Size</string>
     <string name="menu_settings_mouse_offset_x">Mouse Offset X</string>
     <string name="menu_settings_mouse_offset_y">Mouse Offset Y</string>
+    <string name="menu_settings_keyboard_mouse_compat">Desktop keyboard/mouse compat</string>
     <string name="menu_settings_physical_mouse_mode">Physical Mouse</string>
     <string name="menu_settings_slide_acceleration">Slide Acceleration</string>
     <string name="menu_settings_distance_acceleration">Distance Acceleration</string>
@@ -728,6 +734,7 @@
     <string name="menu_settings_item_bar_scale_width">ItemBarScale (Width)</string>
     <string name="menu_settings_item_bar_scale_height">ItemBarScale (Height)</string>
     <string name="menu_settings_controls_opacity">Controls Opacity</string>
+    <string name="menu_settings_show_launch_progress">Show Launch Progress Overlay</string>
     <string name="menu_settings_show_log">Show Log</string>
     <string name="menu_settings_show_log_auto">Show Log Automatically</string>
     <string name="menu_settings_performance_mode">Sustained Performance Mode</string>
@@ -1148,6 +1155,8 @@
     <string name="settings_launcher_mod_cache_cleared">Mod cache cleared</string>
     <string name="settings_launcher_language">Language</string>
     <string name="settings_launcher_language_desc">Switch the launcher UI language. Some languages require a restart.</string>
+    <string name="settings_launcher_ui_scale">UI Scale</string>
+    <string name="settings_launcher_ui_scale_desc">Scale the launcher and in-game UI up or down.</string>
     <string name="settings_launcher_language_system">Use System Language</string>
     <string name="settings_launcher_language_english" translatable="false">English</string>
     <string name="settings_launcher_language_simplified_chinese" translatable="false">简体中文</string>
@@ -1193,6 +1202,8 @@
     <string name="settings_launcher_menu_icon_desc">Customize the in-game floating window menu icon (GIF supported).</string>
     <string name="settings_launcher_ignore_notch">Fullscreen</string>
     <string name="settings_launcher_ignore_notch_desc">Ignore the screen notch area and display in fullscreen.</string>
+    <string name="settings_launcher_swap_menus">Swap Left and Right Menus</string>
+    <string name="settings_launcher_swap_menus_desc">Move the menu bar to the right and the content panel to the left, so the menu bar is not blocked by the camera in fullscreen.</string>
     <string name="settings_launcher_close_skin_view">Close Skin Model Viewing</string>
     <string name="settings_launcher_close_skin_view_desc">Disable the skin model on the home page.</string>
     <string name="settings_launcher_animation_speed">Animation Speed</string>
@@ -1348,6 +1359,8 @@
     <string name="version_game_snapshots">Snapshots</string>
     <string name="version_empty_launch">No instances, please install one before launch.</string>
     <string name="version_launch">Launch Game</string>
+    <string name="version_loading">Loading instances, please wait...</string>
+    <string name="version_load_failed">Failed to load instances, please refresh and retry.</string>
     <string name="version_no_version">No version</string>
     <string name="version_pin">Pin to top</string>
     <string name="version_unpin">Unpin</string>
@@ -1500,7 +1513,9 @@
     <string name="vulkan_check_dep_required">Required in: %s</string>
     <string name="vulkan_check_dep_optional">Optional in: %s</string>
     <string name="vulkan_check_launch_tip">This version ships with a Vulkan rendering backend. Check whether the device supports it now?</string>
-    <string name="vulkan_check_launch_warning">The device does not fully meet the Vulkan requirements of this version. The Vulkan renderer in game may not work:\n%s</string>
+    <string name="vulkan_check_launch_warning">The device does not fully meet the Vulkan requirements of this version. The Vulkan renderer in game may not work:\n%s\n\nYou can switch Graphics Backend to OpenGL in version settings and launch with the built-in MobileGlues renderer.</string>
+    <string name="vulkan_check_launch_warning_cached">The device does not meet the Vulkan requirements of this version. The Vulkan renderer in game may not work. You can switch Graphics Backend to OpenGL in version settings and launch with the built-in MobileGlues renderer.</string>
+    <string name="vulkan_check_gl_alternative">You can switch Graphics Backend to OpenGL in version settings and launch with the built-in MobileGlues renderer.</string>
     <string name="vulkan_check_launch_continue">Launch anyway</string>
 
     <string name="mcmod" translatable="false">
@@ -1546,6 +1561,13 @@
     <string name="tip_hide_menu_view">The menu view is hidden. Press the volume key to open the menu.</string>
     <string name="modloader">ModLoader</string>
     <string name="message_warn_renderer_global_setting">The version you have currently selected has enabled per-instance settings, so the renderer selected here cannot be applied to the current version. Suggest long pressing the "Launch" button to select the renderer.</string>
+    <string name="renderer_override_title">Renderer Overrides</string>
+    <string name="renderer_override_desc">Assign a renderer to each version individually; versions left as "Follow Settings" use the renderer from global/per-version settings.</string>
+    <string name="renderer_follow_settings">Follow Settings</string>
+    <string name="renderer_clear_override">Clear Override</string>
+    <string name="renderer_update_override">Update Override</string>
+    <string name="renderer_keep_override">Keep Override</string>
+    <string name="message_warn_renderer_override_shadow">Version %1$s has a per-version renderer override (currently %2$s), so the renderer you just selected will NOT take effect for it.</string>
     <string name="message_select_url">Please select a link to download (it will open in your browser).</string>
     <string name="supported_mc_version">Supported MC version:</string>
     <string name="renderer_source">Source:</string>

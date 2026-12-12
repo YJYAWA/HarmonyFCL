@@ -78,6 +78,14 @@ class MenuSetting {
             changed()
         }
 
+    /** 启动时显示遮罩背景与进度圈（关闭后游戏画面自首帧直接显示） */
+    var isShowLaunchProgress: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            changed()
+        }
+
     var isShowLog: Boolean = false
         set(value) {
             if (field == value) return
@@ -298,6 +306,23 @@ class MenuSetting {
             changed()
         }
 
+    /**
+     * 桌面/容器环境键鼠兼容（卓易通等 Android 容器）。
+     *
+     * 开启后做三件事，都是针对容器里实测到的偏差：
+     *  1. 不请求 pointer capture，视角改由悬停坐标差值驱动——容器里捕获常常"成功但收不到增量"，
+     *     或捕获后系统光标仍被绘制，出现双光标；
+     *  2. 键盘字符兜底：容器转发的 KeyEvent metaState 可能不完整（表现为 shift 只对数字键生效），
+     *     此时用自维护的修饰键状态按 US 布局补算字符；
+     *  3. 首次输入时打一条设备诊断日志（设备名/输入源/capture 状态），便于按日志定位。
+     */
+    var isKeyboardMouseCompat: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            changed()
+        }
+
     var gamepadDeadzone: Double = 1.0
         set(value) {
             if (field == value) return
@@ -391,6 +416,7 @@ class MenuSetting {
                 addProperty("showMemory", src.isShowMemory)
                 addProperty("disableSoftKeyAdjust", src.isDisableSoftKeyAdjust)
                 addProperty("imeMagnifierAutoShow", src.isImeMagnifierAutoShow)
+                addProperty("showLaunchProgress", src.isShowLaunchProgress)
                 addProperty("showLog", src.isShowLog)
                 addProperty("autoShowLog", src.isAutoShowLog)
                 addProperty("performanceMode", src.isPerformanceMode)
@@ -415,6 +441,7 @@ class MenuSetting {
                 addProperty("mouseOffsetX", src.mouseOffsetX)
                 addProperty("mouseOffsetY", src.mouseOffsetY)
                 addProperty("physicalMouseMode", src.isPhysicalMouseMode)
+                addProperty("keyboardMouseCompat", src.isKeyboardMouseCompat)
                 addProperty("itemBarWidth", src.itemBarWidth)
                 addProperty("itemBarHeight", src.itemBarHeight)
                 addProperty("windowScale", src.windowScale)
@@ -448,6 +475,7 @@ class MenuSetting {
                 ms.isShowMemory = json["showMemory"]?.asBoolean ?: false
                 ms.isDisableSoftKeyAdjust = json["disableSoftKeyAdjust"]?.asBoolean ?: false
                 ms.isImeMagnifierAutoShow = json["imeMagnifierAutoShow"]?.asBoolean ?: true
+                ms.isShowLaunchProgress = json["showLaunchProgress"]?.asBoolean ?: true
                 ms.isShowLog = json["showLog"]?.asBoolean ?: false
                 ms.isAutoShowLog = json["autoShowLog"]?.asBoolean ?: false
                 ms.isPerformanceMode = json["performanceMode"]?.asBoolean ?: false
@@ -479,6 +507,7 @@ class MenuSetting {
                 ms.mouseOffsetX = json["mouseOffsetX"]?.asInt ?: 0
                 ms.mouseOffsetY = json["mouseOffsetY"]?.asInt ?: 0
                 ms.isPhysicalMouseMode = json["physicalMouseMode"]?.asBoolean ?: false
+                ms.isKeyboardMouseCompat = json["keyboardMouseCompat"]?.asBoolean ?: false
                 ms.itemBarWidth = json["itemBarWidth"]?.asInt ?: 0
                 ms.itemBarHeight = json["itemBarHeight"]?.asInt ?: 0
                 ms.windowScale = json["windowScale"]?.asDouble ?: 1.0

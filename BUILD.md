@@ -169,9 +169,9 @@ cp build-arm64-v8a/libMobileGL.so ../../FCL/src/main/jniLibs/arm64-v8a/
 
 | 项 | 值 |
 | --- | --- |
-| 上游基线 | FoldCraftLauncher `1.3.4.3` `d3078f3f97` → tag `1.3.4.5` `b08db5e9` |
-| 同步范围 | 89 个文件（新增 12 / 删除 2 / 修改 75） |
-| 本 fork 自身版本 | `versionName` 1.3.4.5，`versionCode` **1346**（上游 1345 + 1） |
+| 上游基线 | FoldCraftLauncher `1.3.4.5` `b08db5e9` → tag `1.3.5.2` `7f2f66a0` |
+| 同步范围 | 144 个文件（新增 15 / 删除 1 / 修改 128） |
+| 本 fork 自身版本 | `versionName` 1.3.5.2，`versionCode` **1353**（上游 1352 + 1） |
 
 **这台机器上 `git fetch upstream` 走不通** —— 上游仓库 1.56 GB，无论用不用代理都会在
 传输中途被掐断（`RPC failed; curl 56 ... server closed abruptly` / `early EOF`），
@@ -258,6 +258,20 @@ export JAVA_HOME=/path/to/jdk-17
 其中 JRE 资产占大头）。
 
 ---
+
+## 3.5 本机构建需要给 Gradle 挂代理
+
+阿里云 Maven 会间歇 502、`dl.google.com` 直连不通，构建会在**依赖解析**阶段失败（不是代码问题）。
+本机有可用 HTTP 代理时：
+
+```
+./gradlew.bat :FCL:assembleRelease -Darch=arm64 -x testReleaseUnitTest \
+  -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=12450 \
+  -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=12450
+```
+
+`-D` 必须给 JVM（Gradle 不读 `http_proxy` 环境变量）。也可以用 `~/.gradle/gradle.properties`
+里的 `systemProp.https.proxyHost` 常驻。
 
 ## 4. 关于「绝不调用 Vulkan」
 
@@ -602,6 +616,18 @@ getSuitableJavaVersion(null) → getJavaFromVersionName("jre8")
 > 上游同期把 **VirGL / Freedreno 与 OSMesa 原生库整体剥离成插件**，这一条**跟随**了
 > （`RendererManager` 里对应条目、`jniLibs/libOSMesa*`、`libvirgl*` 都已删除，APK 少约 60 MB）。
 > `Renderer.ID_VIRGL` / `ID_FREEDRENO` 两个常量仍保留（测试引用），但列表里不再提供。
+
+> 📌 **1.3.5.2 起新增两项 fork 约定**：
+>
+> 1. **下载链路退回上游**：`DownloadProviders` / `BMCLAPIDownloadProvider` /
+>    `CurseForge·ModrinthRemoteModRepository` / `RemoteModInfoPage` 全部为 upstream 原样，
+>    fork 专有的 `RemoteModHttp`、`HttpRequestCandidates`（含单测）已删除。
+>    **不要再往这条链路里塞镜像改造**——之前那套实测会让 Forge/NeoForge 与模组源变慢/失败。
+> 2. **卓易通键鼠兼容**：`MenuSetting.isKeyboardMouseCompat`（右侧菜单 → 鼠标页开关，默认关）。
+>    打开后 `FCLInput` 做三件事：不请求 pointer capture（看门狗里 `captureWanted=false` 且
+>    `hoverFallbackEnabled=true`）、用自维护的 Shift/Ctrl/Alt 在 `getUnicodeChar()==0` 时按
+>    US 布局兜底算字符（`compatUnicode()`）、首帧打 `InputDevices:` 诊断日志。
+>    **测容器输入问题先看这条日志**：`src=0x…` 里有没有 `0x2002`(MOUSE) / `0x2001`(KEYBOARD)。
 
 > ⚠️ **1.3.4.5 起渲染器收窄到三个**（用户要求）：MobileGlues / MobileGL / Krypton Wrapper。
 > GL4ES、VGPU、Zink、VirGL、Freedreno 与**第三方渲染器插件**全部移除：

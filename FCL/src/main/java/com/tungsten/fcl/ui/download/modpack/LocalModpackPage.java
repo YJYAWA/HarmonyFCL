@@ -3,7 +3,6 @@ package com.tungsten.fcl.ui.download.modpack;
 import static com.tungsten.fclcore.util.Logging.LOG;
 
 import android.content.Context;
-import android.text.Html;
 import android.view.View;
 import android.widget.Toast;
 
@@ -125,6 +124,11 @@ public class LocalModpackPage extends ModpackPage implements View.OnClickListene
 
     @Override
     protected void onInstall() {
+        // 版本仓库后台加载中：此时无法校验版本名冲突，提示后中止
+        if (!profile.getRepository().isLoaded()) {
+            Toast.makeText(getContext(), R.string.version_loading, Toast.LENGTH_SHORT).show();
+            return;
+        }
         String name;
         if (updateVersion != null) {
             name = updateVersion;
@@ -176,8 +180,7 @@ public class LocalModpackPage extends ModpackPage implements View.OnClickListene
             builder.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT);
             builder.setCancelable(false);
             builder.setTitle(getContext().getString(R.string.modpack_description));
-            CharSequence charSequence = Html.fromHtml(manifest.getDescription(), 0);
-            builder.setMessage(charSequence);
+            builder.setMessage(formatDescription(manifest.getDescription()));
             builder.setNegativeButton(getContext().getString(com.tungsten.fcl.R.string.dialog_positive), null);
             builder.create().show();
         }

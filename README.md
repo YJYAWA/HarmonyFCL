@@ -35,7 +35,7 @@
 
 ## 本 fork 改了什么
 
-除了下面的十六项，其余代码与上游 FoldCraftLauncher 一致。逐文件的改动见
+除了下面的十八项，其余代码与上游 FoldCraftLauncher 一致。逐文件的改动见
 [`patches/fcl-embed-mobileglues.patch`](patches/fcl-embed-mobileglues.patch)。
 MobileGL 那一侧的裁剪另有一份
 [`patches/mobilegl-no-vulkan.patch`](patches/mobilegl-no-vulkan.patch)（打在上游 MobileGL 上）。
@@ -43,8 +43,9 @@ MobileGL 那一侧的裁剪另有一份
 「版本」一列是该项改动**首次进入本 fork 的版本**。三次版本分界：
 `1.3.3.5`（tag [`v.1.3.3.5`](https://github.com/YJYAWA/HarmonyFCL/releases/tag/v.1.3.3.5)）
 是内嵌 MobileGlues 的第一版；`1.3.3.6` 起有第 6~11 项；`1.3.3.7` 起有第 12~13 项；
-`1.3.4.0` 起有第 14 项（渲染器三档）；**当前版本 `1.3.4.5`**（`versionCode` 1346 = 上游 1345 + 1）
-同步了上游 1.3.4.5（89 个文件），并把渲染器收窄到三个（第 16 项）。
+`1.3.4.0` 起有第 14 项（渲染器三档）；`1.3.4.5` 起有第 16 项（渲染器收窄到三个）；
+**当前版本 `1.3.5.2`**（`versionCode` 1353 = 上游 1352 + 1）同步了上游 1.3.5.2（144 个文件），
+并把下载链路整体退回上游、新增卓易通容器的键鼠兼容（第 17~18 项）。
 
 | # | 改动 | 版本 | 说明 |
 | --- | --- | --- | --- |
@@ -64,6 +65,8 @@ MobileGL 那一侧的裁剪另有一份
 | 14 | **渲染器按 MC 版本三档强制映射** | 1.3.4.0 | 1.17.1 及更早 → Krypton Wrapper；1.18~26.2 → MobileGlues；≥26.3 → MobileGL。见[实例自检](#实例自检开启动器时--每次启动游戏前) |
 | 15 | **源码级删除全部更新提示** | 1.3.4.3 | 没有"检查更新"入口、没有新版本弹窗、没有更新日志入口。见[更新提示已移除](#更新提示已移除) |
 | 16 | **渲染器收窄到三个** | 1.3.4.5 | 只保留 MobileGlues / MobileGL / Krypton Wrapper；GL4ES、VGPU、Zink、VirGL、Freedreno 与全部第三方渲染器插件移除。见[渲染器收窄](#渲染器收窄) |
+| 17 | **下载链路退回上游** | 1.3.5.2 | 撤掉本 fork 的 MCIM 镜像改造（模组源镜像注入、BMCLAPI 候选顺序），Forge/NeoForge 与整合包下载恢复上游行为。见[下载链路](#下载链路已退回上游) |
+| 18 | **卓易通容器键鼠兼容** | 1.3.5.2 | 新增「桌面键鼠兼容（容器）」开关：不依赖指针捕获、键盘字符自算兜底、输入诊断日志。见[桌面键鼠兼容](#桌面键鼠兼容容器) |
 
 **另外有一项是「上游加了、本 fork 刻意不用」**：上游 1.3.3.7 的 Vulkan 设备能力检测
 （`com.mio.device.*`，含一个会真的创建 `VkInstance` 的
@@ -78,10 +81,10 @@ MobileGL 那一侧的裁剪另有一份
 | --- | --- |
 | 包名 | `com.harmony.fcl` |
 | 桌面显示名 | **Harmony FCL** |
-| 版本 | `1.3.4.5`（`versionCode` 1346 = 上游 1345 + 1） |
+| 版本 | `1.3.5.2`（`versionCode` 1353 = 上游 1352 + 1） |
 | 产物名 | `HarmonyFCL-<版本>-<abi>.apk`，每个 ABI 一个包 |
 | 签名 | 自签名，**密钥不随仓库分发**（见[签名密钥](#签名密钥)） |
-| 上游基线 | FoldCraftLauncher `1.3.4.5` / MobileGlues `2.0.0` |
+| 上游基线 | FoldCraftLauncher `1.3.5.2` / MobileGlues `2.0.0` |
 
 包名与官方 FCL（`com.tungsten.fcl`）**不同**，所以**不需要先卸载官方版**：两者可以共存，
 数据目录也各自独立（`Android/data/com.harmony.fcl`）。
@@ -165,6 +168,35 @@ Krypton Wrapper 没有下界、永远不会触发越界弹窗，猜错最坏只�
 
 > 这里**不能**用 `Build.SUPPORTED_ABIS` 判——那是设备级的：64 位设备上装 32 位包，
 > 它照样含 `arm64-v8a`，可包里根本没有那个 `.so`。
+
+## 下载链路已退回上游
+
+**第 17 项改动，1.3.5.2 起。** 本 fork 之前给模组源加过一层 MCIM 镜像改造（`RemoteModHttp` 注入 +
+BMCLAPI 候选顺序重排），实测反而让部分下载变慢、Forge/NeoForge 链路偶发失败。现已**整体退回上游**：
+
+- `DownloadProviders`、`BMCLAPIDownloadProvider`、`CurseForge/ModrinthRemoteModRepository`、
+  `RemoteModInfoPage` 全部还原成上游实现；
+- 随之删除 fork 专有的 `RemoteModHttp`、`HttpRequestCandidates` 及其单测。
+
+代价要讲清楚：**国内直连 api.modrinth.com / api.curseforge.com 会变慢甚至不通**，
+模组搜索/版本列表的体验回到官方版水平。要恢复镜像，得重新引入那套改造（git 历史里有）。
+
+## 桌面键鼠兼容（容器）
+
+**第 18 项改动，1.3.5.2 起。** 针对卓易通这类 Android 容器（HarmonyOS 上的安卓兼容层），
+在**游戏右侧菜单 → 鼠标**页新增开关「**桌面键鼠兼容（容器）**」，默认关闭。
+
+为什么需要它（都是容器实测已知的坑）：
+
+| 容器里的表现 | 开关打开后的处理 |
+| --- | --- |
+| `requestPointerCapture` 报告成功但收不到移动增量，或捕获后系统光标与应用光标同时出现 | **不请求捕获**，视角改由悬停坐标差值驱动（`applyHoverFallbackDelta`） |
+| `KeyEvent.getMetaState()` 不完整，shift 只对数字键生效，`? : "` 打不出来 | 自维护 Shift/Ctrl/Alt 状态，`getUnicodeChar()` 返回 0 时按 US 布局**兜底算字符** |
+| 不知道容器到底把鼠标/键盘报成什么源 | 首帧打一条 `InputDevices:` 诊断日志（设备名 + `sources` 十六进制），开关切换时再打一条 capture 状态 |
+
+打开方式：游戏内 → 右侧菜单 → **鼠标** → 「桌面键鼠兼容（容器）」。
+悬停增量驱动的视角转动范围受屏幕边界限制（没有捕获就没有无限位移），这是容器环境的物理上限，
+不是 bug；想要无限转视角只能用触控板/陀螺仪或外接支持捕获的设备。
 
 ## 渲染器收窄
 

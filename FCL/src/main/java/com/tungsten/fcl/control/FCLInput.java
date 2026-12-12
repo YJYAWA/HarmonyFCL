@@ -18,6 +18,7 @@ import com.tungsten.fcl.game.sdl.GamepadModePromptDialog;
 import com.tungsten.fcl.game.sdl.SdlBridge;
 import com.tungsten.fcl.game.sdl.SdlSettings;
 import com.tungsten.fcl.setting.GameOption;
+import com.tungsten.fclcore.util.Logging;
 import com.tungsten.fcl.setting.MenuSetting;
 import com.mio.util.AndroidUtilKt;
 import com.tungsten.fclauncher.bridge.FCLBridge;
@@ -41,6 +42,20 @@ public class FCLInput implements View.OnCapturedPointerListener {
     public static final int MOUSE_SCROLL_DOWN = 1004;
 
     public static final String EXTERNAL_MOUSE_ID = "External";
+
+    /**
+     * 桌面/容器环境（卓易通等）下自维护的修饰键状态。
+     *
+     * 容器转发的 KeyEvent metaState 可能不完整——实测表现为「shift 只对数字键生效，
+     * 问号/冒号/引号打不出来」。这里不信 metaState，自己按修饰键的按下/抬起记账，
+     * 只在 [MenuSetting#isKeyboardMouseCompat] 打开时用于字符兜底。
+     */
+    private boolean compatShift;
+    private boolean compatCtrl;
+    private boolean compatAlt;
+
+    /** 输入设备诊断只打一次，避免刷日志 */
+    private boolean inputDiagLogged;
 
     private final int screenWidth;
     private final int screenHeight;
@@ -242,6 +257,7 @@ public class FCLInput implements View.OnCapturedPointerListener {
         view.requestFocus();
 
         this.focusableView = view;
+        logInputDiagnostics();
         startCaptureWatchdog();
     }
 
@@ -250,6 +266,10 @@ public class FCLInput implements View.OnCapturedPointerListener {
         // 包一层防御；失败后由看门狗周期重试兜底
         // 手动释放接管时不自动请求
         if (manualCaptureIntent == MANUAL_CAPTURE_RELEASE) {
+            return;
+        }
+        // 桌面键鼠兼容：容器里捕获常常「报告成功但收不到增量」或产生双光标，直接不请求
+        if (isKeyboardMouseCompat()) {
             return;
         }
         if (view.isAttachedToWindow() && view.hasWindowFocus() && !view.hasPointerCapture()) {
@@ -262,7 +282,7 @@ public class FCLInput implements View.OnCapturedPointerListener {
 
     public void ensurePointerCapture() {
         View view = focusableView;
-        if (view == null || menu.getMenuSetting().isPhysicalMouseMode()) {
+        if (view == null || menu.getMenuSetting().isPhysicalMouseMode() || isKeyboardMouseCompat()) {
             return;
         }
         tryCapturePointer(view);
@@ -293,7 +313,11 @@ public class FCLInput implements View.OnCapturedPointerListener {
             // 手动接管优先；否则实体鼠标模式仅游戏捕获视角期间（CursorDisabled）需要捕获，
             // 菜单态用系统指针；默认模式始终捕获。漏掉 cursorMode 判断会把游戏内刚建立的捕获又释放掉
             boolean captureWanted;
-            if (manualCaptureIntent == MANUAL_CAPTURE_REQUEST) {
+            if (isKeyboardMouseCompat()) {
+                // 兼容模式：不捕获，视角靠悬停坐标差值（applyHoverFallbackDelta）
+                captureWanted = false;
+                hoverFallbackEnabled = true;
+            } else if (manualCaptureIntent == MANUAL_CAPTURE_REQUEST) {
                 captureWanted = true;
             } else if (manualCaptureIntent == MANUAL_CAPTURE_RELEASE) {
                 captureWanted = false;
@@ -332,6 +356,59 @@ public class FCLInput implements View.OnCapturedPointerListener {
             mainHandler.postDelayed(this, nextDelay);
         }
     };
+
+    /**
+     * 桌面键鼠兼容开关切换后即时生效：开启即放弃捕获并启用悬停增量，关闭交还看门狗。
+     */
+    public void onKeyboardMouseCompatChanged() {
+        View view = focusableView;
+        boolean compat = isKeyboardMouseCompat();
+        if (compat) {
+            hoverFallbackEnabled = true;
+            lastHoverValid = false;
+            if (view != null && view.hasPointerCapture()) {
+                view.releasePointerCapture();
+            }
+        } else {
+            hoverFallbackEnabled = false;
+            lastHoverValid = false;
+            ensurePointerCapture();
+        }
+        try {
+            Logging.LOG.info("KeyboardMouseCompat=" + compat
+                    + " capture=" + (view != null && view.hasPointerCapture())
+                    + " device=" + android.os.Build.MANUFACTURER + "/" + android.os.Build.MODEL);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 是否处于桌面键鼠兼容模式 */
+    public boolean isKeyboardMouseCompat() {
+        return menu.getMenuSetting().isKeyboardMouseCompat();
+    }
+
+    /** 输入设备与输入源诊断（只打一次），用于确认容器到底把鼠标/键盘报成什么 */
+    private void logInputDiagnostics() {
+        if (inputDiagLogged) {
+            return;
+        }
+        inputDiagLogged = true;
+        try {
+            StringBuilder sb = new StringBuilder("InputDevices:");
+            for (int id : InputDevice.getDeviceIds()) {
+                InputDevice device = InputDevice.getDevice(id);
+                if (device == null) {
+                    continue;
+                }
+                sb.append(" [id=").append(id)
+                        .append(" name=").append(device.getName())
+                        .append(" src=0x").append(Integer.toHexString(device.getSources()))
+                        .append("]");
+            }
+            Logging.LOG.info(sb.toString());
+        } catch (Throwable ignored) {
+        }
+    }
 
     public boolean handleExternalMouseEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_BUTTON_PRESS || event.getActionMasked() == MotionEvent.ACTION_BUTTON_RELEASE) {
@@ -520,6 +597,7 @@ public class FCLInput implements View.OnCapturedPointerListener {
         if (fclKeycode == FCLKeycodes.KEY_UNKNOWN)
             return (event.getFlags() & KeyEvent.FLAG_FALLBACK) == KeyEvent.FLAG_FALLBACK;
         boolean press = event.getAction() == KeyEvent.ACTION_DOWN;
+        trackCompatModifiers(fclKeycode, press);
         // SDL 渲染路径（MC 26.3+）不注册 GLFW 字符回调，文本唯一通道是 SDL 文本输入通道，
         // 而该通道只接收 IME 提交，外置键盘按键不会被合成文本。故在通道激活（游戏内文本框
         // 聚焦）时把打印键字符补经 SDL 文本通道提交，与按键事件成对下发，
@@ -528,13 +606,23 @@ public class FCLInput implements View.OnCapturedPointerListener {
         if (press && SdlBridge.getSdlEnabled() && SdlBridge.isSdlRenderActive()
                 && SDLActivity.isTextInputEvent(event) && SdlBridge.isNativeTextInputActive()) {
             int unicode = event.getUnicodeChar();
+            if (unicode == 0 && isKeyboardMouseCompat()) {
+                unicode = compatUnicode(event.getKeyCode());
+            }
             if (unicode != 0) {
                 SDLActivity.commitTextInput(String.valueOf((char) unicode));
             }
         }
         // 物理键盘字符取自设备布局，随 keydown 一次性成对下发；不能再调 sendChar——
         // 那是软键盘纯字符通道，会反查键码补发一对 keydown/keyup，与本按键叠加成双重输入
-        int keyChar = press && menu.getCursorMode() == FCLBridge.CursorEnabled ? event.getUnicodeChar() : 0;
+        int keyChar = 0;
+        if (press && menu.getCursorMode() == FCLBridge.CursorEnabled) {
+            keyChar = event.getUnicodeChar();
+            // 容器里 metaState 不可靠时，用自维护的修饰键 + US 布局兜底
+            if (keyChar == 0 && isKeyboardMouseCompat()) {
+                keyChar = compatUnicode(event.getKeyCode());
+            }
+        }
         sendKeyEvent(fclKeycode, keyChar, press);
         return true;
     }
@@ -716,6 +804,75 @@ public class FCLInput implements View.OnCapturedPointerListener {
         }
         if ((changed & MotionEvent.BUTTON_TERTIARY) != 0) {
             sendKeyEvent(MOUSE_MIDDLE, (buttonState & MotionEvent.BUTTON_TERTIARY) != 0);
+        }
+    }
+
+    /** 修饰键记账：容器里 metaState 可能不完整，这里按按下/抬起事件自行维护 */
+    private void trackCompatModifiers(int fclKeycode, boolean press) {
+        switch (fclKeycode) {
+            case FCLKeycodes.KEY_LEFTSHIFT:
+            case FCLKeycodes.KEY_RIGHTSHIFT:
+                compatShift = press;
+                break;
+            case FCLKeycodes.KEY_LEFTCTRL:
+            case FCLKeycodes.KEY_RIGHTCTRL:
+                compatCtrl = press;
+                break;
+            case FCLKeycodes.KEY_LEFTALT:
+            case FCLKeycodes.KEY_RIGHTALT:
+                compatAlt = press;
+                break;
+            default:
+                break;
+        }
+    }
+
+    /**
+     * 仅兼容模式使用的字符兜底：按 US 布局把 Android 键码换算成字符。
+     * 只覆盖可打印 ASCII；带 Ctrl/Alt 的组合不产生字符（与桌面端语义一致）。
+     */
+    private int compatUnicode(int androidKeyCode) {
+        if (compatCtrl || compatAlt) {
+            return 0;
+        }
+        boolean shift = compatShift;
+        if (androidKeyCode >= KeyEvent.KEYCODE_A && androidKeyCode <= KeyEvent.KEYCODE_Z) {
+            char c = (char) ('a' + (androidKeyCode - KeyEvent.KEYCODE_A));
+            return shift ? Character.toUpperCase(c) : c;
+        }
+        if (androidKeyCode >= KeyEvent.KEYCODE_0 && androidKeyCode <= KeyEvent.KEYCODE_9) {
+            String digits = "0123456789";
+            String shifted = ")!@#$%^&*(";
+            int i = androidKeyCode - KeyEvent.KEYCODE_0;
+            return (shift ? shifted : digits).charAt(i);
+        }
+        switch (androidKeyCode) {
+            case KeyEvent.KEYCODE_SPACE:
+                return ' ';
+            case KeyEvent.KEYCODE_COMMA:
+                return shift ? '<' : ',';
+            case KeyEvent.KEYCODE_PERIOD:
+                return shift ? '>' : '.';
+            case KeyEvent.KEYCODE_SLASH:
+                return shift ? '?' : '/';
+            case KeyEvent.KEYCODE_SEMICOLON:
+                return shift ? ':' : ';';
+            case KeyEvent.KEYCODE_APOSTROPHE:
+                return shift ? '"' : '\'';
+            case KeyEvent.KEYCODE_LEFT_BRACKET:
+                return shift ? '{' : '[';
+            case KeyEvent.KEYCODE_RIGHT_BRACKET:
+                return shift ? '}' : ']';
+            case KeyEvent.KEYCODE_BACKSLASH:
+                return shift ? '|' : '\\';
+            case KeyEvent.KEYCODE_MINUS:
+                return shift ? '_' : '-';
+            case KeyEvent.KEYCODE_EQUALS:
+                return shift ? '+' : '=';
+            case KeyEvent.KEYCODE_GRAVE:
+                return shift ? '~' : '`';
+            default:
+                return 0;
         }
     }
 

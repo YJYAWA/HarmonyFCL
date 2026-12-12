@@ -249,9 +249,14 @@ public class FCLauncher {
         envMap.put("DALVIK_APPLICATION", FCLBridge.jObjectToString(config.getContext().getApplicationContext()));
 
         FFmpegPlugin.discover(config.getContext());
-        if (FFmpegPlugin.isAvailable) {
-            envMap.put("PATH", FFmpegPlugin.libraryPath + ":" + envMap.get("PATH"));
-            envMap.put("LD_LIBRARY_PATH", FFmpegPlugin.libraryPath + ":" + envMap.get("LD_LIBRARY_PATH"));
+        // 上游 1.3.5.x 起 FFmpegPlugin 改为 Kotlin 单例：字段私有，只能走 getter；
+        // 可执行文件是无 RUNPATH 的 libffmpeg.so，依赖库在插件 native 目录，
+        // 而 PATH 要指向插件维护符号链接的命令目录（不是 native 目录）
+        if (FFmpegPlugin.isAvailable()) {
+            envMap.put("LD_LIBRARY_PATH", FFmpegPlugin.getLibraryPath() + ":" + envMap.get("LD_LIBRARY_PATH"));
+            if (FFmpegPlugin.getBinPath() != null) {
+                envMap.put("PATH", FFmpegPlugin.getBinPath() + ":" + envMap.get("PATH"));
+            }
         }
         if (config.getUseVKDriverSystem()) {
             envMap.put("VULKAN_DRIVER_SYSTEM", "1");

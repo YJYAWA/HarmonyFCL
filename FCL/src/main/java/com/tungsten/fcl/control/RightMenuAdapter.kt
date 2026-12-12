@@ -47,7 +47,7 @@ enum class RightMenuTag {
 
     // 鼠标
     MOUSE_MODE, MOUSE_SENSITIVITY, MOUSE_CURSOR_SENSITIVITY, MOUSE_SIZE,
-    MOUSE_OFFSET_X, MOUSE_OFFSET_Y, PHYSICAL_MOUSE,
+    MOUSE_OFFSET_X, MOUSE_OFFSET_Y, PHYSICAL_MOUSE, KEYBOARD_MOUSE_COMPAT,
     CAPTURE_POINTER_KEY, CAPTURE_POINTER_MODIFIER, IME_TOGGLE_KEY, IME_TOGGLE_MODIFIER,
 
     // 手柄
@@ -59,7 +59,7 @@ enum class RightMenuTag {
 
     // 调试
     SHOW_MEMORY, PERFORMANCE_MODE, REQUEST_MAX_REFRESH_RATE, FORCE_RESOLUTION, FORCE_RESOLUTION_SIZE,
-    SHOW_LOG, AUTO_SHOW_LOG, FORCE_EXIT,
+    SHOW_LAUNCH_PROGRESS, SHOW_LOG, AUTO_SHOW_LOG, FORCE_EXIT,
 
     // SDL
     SDL_AUTO_SHOW_IME,
@@ -300,6 +300,11 @@ class RightMenuAdapter(
                 { menuSetting.isPhysicalMouseMode },
                 RightMenuTag.PHYSICAL_MOUSE
             ),
+            Row.SwitchRow(
+                R.string.menu_settings_keyboard_mouse_compat,
+                { menuSetting.isKeyboardMouseCompat },
+                RightMenuTag.KEYBOARD_MOUSE_COMPAT
+            ),
             Row.KeyBindRow(
                 R.string.menu_settings_capture_pointer_key,
                 { menuSetting.capturePointerKey },
@@ -415,6 +420,11 @@ class RightMenuAdapter(
             Row.ButtonRow(
                 R.string.menu_settings_force_resolution_size,
                 listOf(R.string.menu_settings_force_resolution_edit to RightMenuTag.FORCE_RESOLUTION_SIZE)
+            ),
+            Row.SwitchRow(
+                R.string.menu_settings_show_launch_progress,
+                { menuSetting.isShowLaunchProgress },
+                RightMenuTag.SHOW_LAUNCH_PROGRESS
             ),
             Row.SwitchRow(
                 R.string.menu_settings_show_log,

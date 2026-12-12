@@ -154,6 +154,10 @@ object RendererManager {
         File(FCLApp.getAppContext().applicationInfo.nativeLibraryDir, MOBILEGL_LIB).exists()
     }.getOrDefault(false)
 
+    /** 按 id 查渲染器，查不到返回 null（与 [getRenderer] 的兜底语义不同，供"覆盖是否仍有效"这类判定用） */
+    @JvmStatic
+    fun findRenderer(id: String): Renderer? = rendererList.find { it.id == id }
+
     @JvmStatic
     fun getRenderer(id: String): Renderer {
         return rendererList.find { it.id == id } ?: RENDERER_NGGL4ES
