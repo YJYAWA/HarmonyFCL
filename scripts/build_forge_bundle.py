@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """把 .minecraft/versions 下的 Forge 实例（<id>.json + <id>.jar）打成 APK 内置的 assets/forge_bundle.bin。
 
-产物格式（全部小端，供 FCL 的 ForgeBundle 读取，勿单独改一端）：
+产物格式（全部大端网络字节序，与 Java DataInputStream/DataOutputStream 一致；勿单独改一端）：
 
-    int32   magic = 0x46434C42 ("FCLB")
+    int32   magic = 0x46434C42 ("FCLB"，大端)
     int32   formatVersion = 1
     int32   versionCount
     per version:
@@ -198,7 +198,7 @@ def main():
 
     def write_str(f, s):
         b = s.encode("utf-8")
-        f.write(struct.pack("<i", len(b)))
+        f.write(struct.pack(">i", len(b)))
         f.write(b)
 
     entry_tables = []
@@ -206,24 +206,24 @@ def main():
         raw = bytearray()
         for name, idx in v["entries"]:
             nb = name.encode("utf-8")
-            raw += struct.pack("<i", len(nb)) + nb + struct.pack("<i", idx)
+            raw += struct.pack(">i", len(nb)) + nb + struct.pack(">i", idx)
         comp = zlib.compressobj(9, zlib.DEFLATED, -15)
         entry_tables.append(comp.compress(bytes(raw)) + comp.flush())
 
     with open(out_path, "wb") as out:
-        out.write(struct.pack("<ii", MAGIC, FORMAT_VERSION))
-        out.write(struct.pack("<i", len(versions)))
+        out.write(struct.pack(">ii", MAGIC, FORMAT_VERSION))
+        out.write(struct.pack(">i", len(versions)))
         for v in versions:
             write_str(out, v["mc"])
             write_str(out, v["forge"])
-            out.write(struct.pack("<i", len(v["json"])))
+            out.write(struct.pack(">i", len(v["json"])))
             out.write(v["json"])
-            out.write(struct.pack("<i", len(v["entries"])))
-            out.write(struct.pack("<qi", 0, 0))  # placeholder: entryTableOffset, deflatedLen
-        out.write(struct.pack("<i", len(blobs)))
+            out.write(struct.pack(">i", len(v["entries"])))
+            out.write(struct.pack(">qi", 0, 0))  # placeholder: entryTableOffset, deflatedLen
+        out.write(struct.pack(">i", len(blobs)))
         blob_table_pos = out.tell()
         for i in range(len(blobs)):
-            out.write(struct.pack("<qiiq", 0, 0, 0, 0))
+            out.write(struct.pack(">qiiq", 0, 0, 0, 0))
         entry_base = out.tell()
         entry_offsets = []
         for tbl in entry_tables:
@@ -240,18 +240,18 @@ def main():
         # 回填 blob 实际位置（此时 blob data 起点已确定）
         out.seek(blob_table_pos)
         for (rel_off, dlen, rawlen, crc) in blobs:
-            out.write(struct.pack("<qiiq", blob_data_start + rel_off, dlen, rawlen, crc))
+            out.write(struct.pack(">qiiq", blob_data_start + rel_off, dlen, rawlen, crc))
         # 版本记录里回填 entry table 位置：重新定位到每条版本记录的 entry 字段
         out.seek(0)
-        out.write(struct.pack("<ii", MAGIC, FORMAT_VERSION))
-        out.write(struct.pack("<i", len(versions)))
+        out.write(struct.pack(">ii", MAGIC, FORMAT_VERSION))
+        out.write(struct.pack(">i", len(versions)))
         for i, v in enumerate(versions):
             write_str(out, v["mc"])
             write_str(out, v["forge"])
-            out.write(struct.pack("<i", len(v["json"])))
+            out.write(struct.pack(">i", len(v["json"])))
             out.write(v["json"])
-            out.write(struct.pack("<i", len(v["entries"])))
-            out.write(struct.pack("<qi", entry_offsets[i][0], entry_offsets[i][1]))
+            out.write(struct.pack(">i", len(v["entries"])))
+            out.write(struct.pack(">qi", entry_offsets[i][0], entry_offsets[i][1]))
         out.flush()
 
     os.unlink(tmp_path)
