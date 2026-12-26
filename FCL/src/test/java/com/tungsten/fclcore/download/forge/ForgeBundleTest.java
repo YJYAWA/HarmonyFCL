@@ -70,7 +70,11 @@ public class ForgeBundleTest {
                 assertNotNull(bundle.find("1.20.1", "47.4.32"));
                 assertNotNull(bundle.find("1.20.1", "1.20.1-47.4.32"));
                 assertNotNull(bundle.find("1.7.10", "10.13.4.1614-1.7.10"));
-                assertNull(bundle.find("1.20.1", "99.0.0"));
+                // 同 MC 版本请求了别的 Forge 构建号（整合包常见）时回落到该 MC 版本的内置 Forge
+                assertEquals("47.4.32", bundle.find("1.20.1", "47.3.0").getForgeVersion());
+                assertEquals("47.4.32", bundle.find("1.20.1", "1.20.1-47.2.0").getForgeVersion());
+                // 该 MC 版本没有任何内置 Forge 时才返回 null
+                assertNull(bundle.find("1.19.2", "43.5.0"));
 
                 ForgeBundle.BundleVersion bundled = bundle.find("1.20.1", "47.4.32");
                 File versionRoot = tmpDir.resolve("versions").resolve("我的整合包").toFile();

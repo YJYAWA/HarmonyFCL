@@ -21,7 +21,6 @@ import com.tungsten.fcl.FCLApp;
 import com.tungsten.fcl.R;
 import com.tungsten.fclcore.download.cleanroom.CleanroomInstallTask;
 import com.tungsten.fclcore.download.forge.BundledForgeInstallTask;
-import com.tungsten.fclcore.download.forge.ForgeBundleStore;
 import com.tungsten.fclcore.download.game.GameAssetDownloadTask;
 import com.tungsten.fclcore.download.game.GameDownloadTask;
 import com.tungsten.fclcore.download.game.GameLibrariesTask;
@@ -150,8 +149,9 @@ public class DefaultDependencyManager extends AbstractDependencyManager {
     public Task<Version> installLibraryAsync(String gameVersion, Version baseVersion, String libraryId, String libraryVersion) {
         if (baseVersion.isResolved()) throw new IllegalArgumentException("Version should not be resolved");
 
-        // Forge 只从随包内置的实例包抽取 jar + json，不加载远端版本表、不下载/运行安装器、安装期不补全资源
-        if (GameComponentType.FORGE.getPatchId().equals(libraryId) && ForgeBundleStore.hasBundle(gameVersion, libraryVersion)) {
+        // Forge 只从随包内置的实例包抽取 jar + json（版本号精确匹配不到时回落到同 MC 版本的内置 Forge；
+        // 该 MC 版本没有内置 Forge 时由任务立即报错），不加载远端版本表、不下载/运行安装器、安装期不补全资源
+        if (GameComponentType.FORGE.getPatchId().equals(libraryId)) {
             return new BundledForgeInstallTask(this, baseVersion.getId(), gameVersion, libraryVersion)
                     .withStage(String.format("fcl.install.%s:%s", libraryId, libraryVersion));
         }
@@ -172,7 +172,7 @@ public class DefaultDependencyManager extends AbstractDependencyManager {
     public Task<Version> installLibraryAsync(Version baseVersion, ComponentRemoteVersion libraryVersion) {
         if (baseVersion.isResolved()) throw new IllegalArgumentException("Version should not be resolved");
 
-        if (libraryVersion.getComponentType() == GameComponentType.FORGE && ForgeBundleStore.hasBundle(libraryVersion.getGameVersion(), libraryVersion.getSelfVersion())) {
+        if (libraryVersion.getComponentType() == GameComponentType.FORGE) {
             return new BundledForgeInstallTask(this, baseVersion.getId(), libraryVersion.getGameVersion(), libraryVersion.getSelfVersion())
                     .withStage(String.format("fcl.install.%s:%s", libraryVersion.getComponentType().getPatchId(), libraryVersion.getSelfVersion()));
         }

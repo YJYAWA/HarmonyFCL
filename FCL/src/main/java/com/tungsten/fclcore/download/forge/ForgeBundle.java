@@ -165,14 +165,26 @@ public final class ForgeBundle {
         return result;
     }
 
+    /**
+     * 按 (mcVersion, forgeVersion) 找内置实例：先精确匹配（归一化后），匹配不到则回落到同一 MC 版本的内置 Forge。
+     * 内置包每个 MC 版本通常只收了一个 Forge 构建，而整合包/版本列表请求的构建号往往不同（如 47.3.0 vs 47.4.32），
+     * 回落可让这些请求直接抽内置实例，而不是退回已移除的在线安装器流程（会先下载原版、离线时静默卡住）。
+     */
     public BundleVersion find(String mcVersion, String forgeVersion) {
         String normalized = normalizeForgeVersion(mcVersion, forgeVersion);
+        BundleVersion fallback = null;
         for (BundleVersion version : versions) {
-            if (version.mcVersion.equals(mcVersion) && version.forgeVersion.equals(normalized)) {
+            if (!version.mcVersion.equals(mcVersion)) {
+                continue;
+            }
+            if (version.forgeVersion.equals(normalized)) {
                 return version;
             }
+            if (fallback == null) {
+                fallback = version;
+            }
         }
-        return null;
+        return fallback;
     }
 
     /**
