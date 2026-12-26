@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.zip.CRC32;
+import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -271,7 +272,12 @@ public final class ForgeBundle {
                     }
                     output = Arrays.copyOf(output, output.length * 2);
                 }
-                int n = inflater.inflate(output, count, output.length - count);
+                int n;
+                try {
+                    n = inflater.inflate(output, count, output.length - count);
+                } catch (DataFormatException e) {
+                    throw new IOException("Malformed deflate stream in forge bundle", e);
+                }
                 if (n == 0 && (inflater.needsInput() || inflater.needsDictionary())) {
                     throw new IOException("Truncated deflate stream in forge bundle");
                 }
