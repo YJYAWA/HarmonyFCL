@@ -19,23 +19,17 @@ package com.tungsten.fclcore.download.forge;
 
 import com.tungsten.fclcore.download.ComponentVersionList;
 import com.tungsten.fclcore.download.DownloadProvider;
-import com.tungsten.fclcore.task.GetTask;
 import com.tungsten.fclcore.task.Task;
-import com.tungsten.fclcore.util.StringUtils;
-import com.tungsten.fclcore.util.versioning.VersionNumber;
 
-import java.time.Instant;
-import java.util.Collections;
-import java.util.Map;
-import java.util.logging.Level;
-
-import static com.tungsten.fclcore.util.Logging.LOG;
-
+/**
+ * Forge 版本列表（官方来源）。与 {@link ForgeBMCLVersionList} 一致：只列出内置包里的版本，不再访问远端。
+ */
 public final class ForgeVersionList extends ComponentVersionList<ForgeRemoteVersion> {
-    private final DownloadProvider downloadProvider;
 
+    /**
+     * @param downloadProvider 文件下载源（保留构造签名，列表已不访问远端）
+     */
     public ForgeVersionList(DownloadProvider downloadProvider) {
-        this.downloadProvider = downloadProvider;
     }
 
     @Override
@@ -43,64 +37,23 @@ public final class ForgeVersionList extends ComponentVersionList<ForgeRemoteVers
         return false;
     }
 
-    private static String toLookupVersion(String gameVersion) {
-        return "1.7.10-pre4".equals(gameVersion) ? "1.7.10_pre4" : gameVersion;
-    }
-
-    private static String fromLookupVersion(String lookupVersion) {
-        return "1.7.10_pre4".equals(lookupVersion) ? "1.7.10-pre4" : lookupVersion;
+    @Override
+    public Task<?> refreshAsync() {
+        throw new UnsupportedOperationException("ForgeVersionList does not support loading the entire Forge remote version list.");
     }
 
     @Override
-    public Task<?> refreshAsync() {
-        return new GetTask(downloadProvider.injectURLWithCandidates(FORGE_LIST))
-                .thenGetJsonAsync(ForgeVersionRoot.class)
-                .thenAcceptAsync(root -> {
-                    lock.writeLock().lock();
-
-                    try {
-                        if (root == null)
-                            return;
-                        versions.clear();
-
-                        for (Map.Entry<String, int[]> entry : root.getGameVersions().entrySet()) {
-                            String gameVersion = fromLookupVersion(VersionNumber.normalize(entry.getKey()));
-                            for (int v : entry.getValue()) {
-                                ForgeVersion version = root.getNumber().get(v);
-                                if (version == null)
-                                    continue;
-                                String jar = null;
-                                for (String[] file : version.getFiles())
-                                    if (file.length > 1 && "installer".equals(file[1])) {
-                                        String classifier = version.getGameVersion() + "-" + version.getVersion()
-                                                + (StringUtils.isNotBlank(version.getBranch()) ? "-" + version.getBranch() : "");
-                                        String fileName = root.getArtifact() + "-" + classifier + "-" + file[1] + "." + file[0];
-                                        jar = root.getWebPath() + classifier + "/" + fileName;
-                                    }
-
-                                if (jar == null)
-                                    continue;
-
-                                Instant releaseDate = null;
-                                if (version.getModified() != null) {
-                                    try {
-                                        long timestamp = Long.parseLong(version.getModified());
-                                        releaseDate = Instant.ofEpochSecond(timestamp);
-                                    } catch (NumberFormatException e) {
-                                        LOG.log(Level.WARNING, "Failed to parse instant " + version.getModified(), e);
-                                    }
-                                }
-
-                                versions.put(gameVersion, new ForgeRemoteVersion(
-                                        toLookupVersion(version.getGameVersion()), version.getVersion(), releaseDate, Collections.singletonList(jar)
-                                ));
-                            }
-                        }
-                    } finally {
-                        lock.writeLock().unlock();
-                    }
-                });
+    public Task<?> refreshAsync(String gameVersion) {
+        return new Task<Void>() {
+            @Override
+            public void execute() {
+                lock.writeLock().lock();
+                try {
+                    ForgeBMCLVersionList.populateBundledVersions(versions, gameVersion);
+                } finally {
+                    lock.writeLock().unlock();
+                }
+            }
+        };
     }
-
-    public static final String FORGE_LIST = "https://hmcl.glavo.site/metadata/forge/";
 }

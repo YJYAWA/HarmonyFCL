@@ -17,6 +17,9 @@
  */
 package com.tungsten.fclcore.download;
 
+import com.tungsten.fclcore.download.forge.BundledForgeInstallTask;
+import com.tungsten.fclcore.download.forge.ForgeBundleStore;
+import com.tungsten.fclcore.game.GameComponentType;
 import com.tungsten.fclcore.game.Version;
 import com.tungsten.fclcore.task.Task;
 import com.tungsten.fclcore.util.function.ExceptionalFunction;
@@ -41,6 +44,29 @@ public class DefaultGameBuilder extends GameBuilder {
     public Task<?> buildAsync() {
         List<String> stages = new ArrayList<>();
 
+        String bundledForge = findBundledForgeVersion();
+        if (bundledForge != null) {
+            // 内置 Forge 含完整版本 json 与客户端 jar：跳过原版下载与安装器，直接从内置包抽取
+            Task<Version> libraryTask = new BundledForgeInstallTask(dependencyManager, name, gameVersion, bundledForge);
+            stages.add(String.format("fcl.install.%s:%s", GameComponentType.FORGE.getPatchId(), bundledForge));
+            for (Map.Entry<String, String> entry : toolVersions.entrySet()) {
+                if (GameComponentType.FORGE.getPatchId().equals(entry.getKey()))
+                    continue;
+                libraryTask = libraryTask.thenComposeAsync(libraryTaskHelper(gameVersion, entry.getKey(), entry.getValue()));
+                stages.add(String.format("fcl.install.%s:%s", entry.getKey(), entry.getValue()));
+            }
+            for (ComponentRemoteVersion remoteVersion : remoteVersions) {
+                if (remoteVersion.getComponentType() == GameComponentType.FORGE)
+                    continue;
+                libraryTask = libraryTask.thenComposeAsync(version -> dependencyManager.installLibraryAsync(version, remoteVersion));
+                stages.add(String.format("fcl.install.%s:%s", remoteVersion.getComponentType().getPatchId(), remoteVersion.getSelfVersion()));
+            }
+            return libraryTask.thenComposeAsync(dependencyManager.getGameRepository()::saveAsync).whenComplete(exception -> {
+                if (exception != null)
+                    dependencyManager.getGameRepository().removeVersionFromDisk(name);
+            }).withStagesHint(stages);
+        }
+
         Task<Version> libraryTask = Task.supplyAsync(() -> new Version(name));
         libraryTask = libraryTask.thenComposeAsync(libraryTaskHelper(gameVersion, "game", gameVersion));
         stages.add("fcl.install.game:" + gameVersion);
@@ -60,6 +86,20 @@ public class DefaultGameBuilder extends GameBuilder {
             if (exception != null)
                 dependencyManager.getGameRepository().removeVersionFromDisk(name);
         }).withStagesHint(stages);
+    }
+
+    /** 本次构建请求的 Forge 版本若已内置在实例包里，返回其版本号（用于走内置抽取路径），否则返回 null。 */
+    private String findBundledForgeVersion() {
+        String forgeVersion = toolVersions.get(GameComponentType.FORGE.getPatchId());
+        if (forgeVersion == null) {
+            for (ComponentRemoteVersion remoteVersion : remoteVersions) {
+                if (remoteVersion.getComponentType() == GameComponentType.FORGE) {
+                    forgeVersion = remoteVersion.getSelfVersion();
+                    break;
+                }
+            }
+        }
+        return forgeVersion != null && ForgeBundleStore.hasBundle(gameVersion, forgeVersion) ? forgeVersion : null;
     }
 
     private ExceptionalFunction<Version, Task<Version>, ?> libraryTaskHelper(String gameVersion, String libraryId, String libraryVersion) {

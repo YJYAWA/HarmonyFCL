@@ -17,40 +17,27 @@
  */
 package com.tungsten.fclcore.download.forge;
 
-import static com.tungsten.fclcore.util.Lang.mapOf;
-import static com.tungsten.fclcore.util.Logging.LOG;
-import static com.tungsten.fclcore.util.Pair.pair;
-
-import com.google.gson.JsonParseException;
 import com.tungsten.fclcore.download.ComponentVersionList;
-import com.tungsten.fclcore.task.GetTask;
 import com.tungsten.fclcore.task.Task;
-import com.tungsten.fclcore.util.Lang;
+import com.tungsten.fclcore.util.SimpleMultimap;
 import com.tungsten.fclcore.util.StringUtils;
-import com.tungsten.fclcore.util.gson.Validation;
-import com.tungsten.fclcore.util.io.NetworkUtils;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import java.time.Instant;
-import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.Optional;
-import java.util.logging.Level;
+import java.util.TreeSet;
 
-import static com.tungsten.fclcore.util.gson.JsonUtils.listTypeOf;
-
+/**
+ * Forge 版本列表。
+ *
+ * <p>Forge 安装已改为从随包内置的实例包抽取 jar + json（不下载、不运行安装器），
+ * 所以列表只列出内置包里的版本，不再访问 BMCLAPI（离线也能用）。</p>
+ */
 public final class ForgeBMCLVersionList extends ComponentVersionList<ForgeRemoteVersion> {
-    private final String apiRoot;
 
     /**
-     * @param apiRoot API Root of BMCLAPI implementations
+     * @param apiRoot API Root of BMCLAPI implementations（保留构造签名，列表已不访问远端）
      */
     public ForgeBMCLVersionList(String apiRoot) {
-        this.apiRoot = apiRoot;
     }
 
     @Override
@@ -63,74 +50,19 @@ public final class ForgeBMCLVersionList extends ComponentVersionList<ForgeRemote
         throw new UnsupportedOperationException("ForgeBMCLVersionList does not support loading the entire Forge remote version list.");
     }
 
-    private static String toLookupVersion(String gameVersion) {
-        return "1.7.10-pre4".equals(gameVersion) ? "1.7.10_pre4" : gameVersion;
-    }
-
-    private static String fromLookupVersion(String lookupVersion) {
-        return "1.7.10_pre4".equals(lookupVersion) ? "1.7.10-pre4" : lookupVersion;
-    }
-
-    private static String toLookupBranch(String gameVersion, String branch) {
-        if ("1.7.10-pre4".equals(gameVersion)) {
-            return "prerelease";
-        }
-        return Lang.requireNonNullElse(branch, "");
-    }
-
     @Override
     public Task<?> refreshAsync(String gameVersion) {
-        String lookupVersion = toLookupVersion(gameVersion);
-
-        return new GetTask(NetworkUtils.toURL(apiRoot + "/forge/minecraft/" + lookupVersion))
-                .thenGetJsonAsync(listTypeOf(ForgeVersion.class))
-                .thenAcceptAsync(forgeVersions -> {
-                    lock.writeLock().lock();
-
-                    try {
-                        versions.clear(gameVersion);
-                        if (forgeVersions == null) return;
-                        for (ForgeVersion version : forgeVersions) {
-                            if (version == null)
-                                continue;
-                            List<String> urls = new ArrayList<>();
-                            for (ForgeVersion.File file : version.getFiles())
-                                if ("installer".equals(file.getCategory()) && "jar".equals(file.getFormat())) {
-                                    String branch = toLookupBranch(gameVersion, version.getBranch());
-
-                                    String classifier = lookupVersion + "-" + version.getVersion() + (branch.isEmpty() ? "" : '-' + branch);
-                                    String fileName1 = "forge-" + classifier + "-" + file.getCategory() + "." + file.getFormat();
-                                    String fileName2 = "forge-" + classifier + "-" + lookupVersion + "-" + file.getCategory() + "." + file.getFormat();
-                                    urls.add("https://files.minecraftforge.net/maven/net/minecraftforge/forge/" + classifier + "/" + fileName1);
-                                    urls.add("https://files.minecraftforge.net/maven/net/minecraftforge/forge/" + classifier + "-" + lookupVersion + "/" + fileName2);
-                                    urls.add(NetworkUtils.withQuery("https://bmclapi2.bangbang93.com/forge/download", mapOf(
-                                            pair("mcversion", version.getGameVersion()),
-                                            pair("version", version.getVersion()),
-                                            pair("branch", branch),
-                                            pair("category", file.getCategory()),
-                                            pair("format", file.getFormat())
-                                    )));
-                                }
-
-                            if (urls.isEmpty())
-                                continue;
-
-                            Instant releaseDate = null;
-                            if (version.getModified() != null) {
-                                try {
-                                    releaseDate = Instant.parse(version.getModified());
-                                } catch (DateTimeParseException e) {
-                                    LOG.log(Level.WARNING, "Failed to parse instant " + version.getModified(), e);
-                                }
-                            }
-
-                            versions.put(gameVersion, new ForgeRemoteVersion(
-                                    fromLookupVersion(version.getGameVersion()), version.getVersion(), releaseDate, urls));
-                        }
-                    } finally {
-                        lock.writeLock().unlock();
-                    }
-                });
+        return new Task<Void>() {
+            @Override
+            public void execute() {
+                lock.writeLock().lock();
+                try {
+                    populateBundledVersions(versions, gameVersion);
+                } finally {
+                    lock.writeLock().unlock();
+                }
+            }
+        };
     }
 
     @Override
@@ -139,97 +71,11 @@ public final class ForgeBMCLVersionList extends ComponentVersionList<ForgeRemote
         return super.getVersion(gameVersion, remoteVersion);
     }
 
-    public static final class ForgeVersion implements Validation {
-
-        private final String branch;
-        private final int build;
-        private final String mcversion;
-        private final String modified;
-        private final String version;
-        private final List<File> files;
-
-        /**
-         * No-arg constructor for Gson.
-         */
-        @SuppressWarnings("unused")
-        public ForgeVersion() {
-            this(null, 0, "", null, "", Collections.emptyList());
-        }
-
-        public ForgeVersion(String branch, int build, String mcversion, String modified, String version, List<File> files) {
-            this.branch = branch;
-            this.build = build;
-            this.mcversion = mcversion;
-            this.modified = modified;
-            this.version = version;
-            this.files = files;
-        }
-
-        @Nullable
-        public String getBranch() {
-            return branch;
-        }
-
-        public int getBuild() {
-            return build;
-        }
-
-        @NotNull
-        public String getGameVersion() {
-            return mcversion;
-        }
-
-        @Nullable
-        public String getModified() {
-            return modified;
-        }
-
-        @NotNull
-        public String getVersion() {
-            return version;
-        }
-
-        @NotNull
-        public List<File> getFiles() {
-            return files;
-        }
-
-        @Override
-        public void validate() throws JsonParseException {
-            if (files == null)
-                throw new JsonParseException("ForgeVersion files cannot be null");
-            if (version == null)
-                throw new JsonParseException("ForgeVersion version cannot be null");
-            if (mcversion == null)
-                throw new JsonParseException("ForgeVersion mcversion cannot be null");
-        }
-
-        public static final class File {
-            private final String format;
-            private final String category;
-            private final String hash;
-
-            public File() {
-                this("", "", "");
-            }
-
-            public File(String format, String category, String hash) {
-                this.format = format;
-                this.category = category;
-                this.hash = hash;
-            }
-
-            public String getFormat() {
-                return format;
-            }
-
-            public String getCategory() {
-                return category;
-            }
-
-            public String getHash() {
-                return hash;
-            }
+    /** 把内置包里的 Forge 版本填入列表（ForgeVersionList 同样使用）。 */
+    static void populateBundledVersions(SimpleMultimap<String, ForgeRemoteVersion, TreeSet<ForgeRemoteVersion>> versions, String gameVersion) {
+        versions.clear(gameVersion);
+        for (ForgeBundle.BundleVersion bundled : ForgeBundleStore.versionsFor(gameVersion)) {
+            versions.put(gameVersion, new ForgeRemoteVersion(bundled.getMcVersion(), bundled.getForgeVersion(), null, Collections.emptyList()));
         }
     }
 }

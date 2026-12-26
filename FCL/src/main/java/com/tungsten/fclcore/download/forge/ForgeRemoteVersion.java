@@ -40,6 +40,7 @@ public class ForgeRemoteVersion extends ComponentRemoteVersion {
 
     @Override
     public Task<Version> getInstallTask(DefaultDependencyManager dependencyManager, Version baseVersion) {
-        return new ForgeInstallTask(dependencyManager, baseVersion, this);
+        // 不再下载/运行 Forge 安装器：安装只剩从内置包抽取 jar + json
+        return new BundledForgeInstallTask(dependencyManager, baseVersion.getId(), getGameVersion(), getSelfVersion());
     }
 }
