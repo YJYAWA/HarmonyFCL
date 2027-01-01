@@ -6,33 +6,27 @@
 
 <div align="center">
 
-**Неофициальный форк** [FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher), адаптированный под **HarmonyOS 5.0+ (контейнер Zhuoyitong) и процессоры Kirin**.
+Неофициальная сборка [FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher) для контейнера Zhuoyitong в HarmonyOS 5.0+ и процессоров Kirin.
 
 </div>
 
-🌍 **Язык**  
 [简体中文](./README.md) | [English](./README_EN.md) | Русский язык
 
-> ✨ **О проекте**  
-> Harmony FCL основан на [FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher) (лаунчер Minecraft: Java Edition для Android на базе ядра [HMCL](https://github.com/HMCL-dev/HMCL) и бэкенда [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android)). Добавлена поддержка контейнера Zhuoyitong и процессоров Kirin, встроены рендереры и полностью удалены все вызовы Vulkan.
+Harmony FCL основан на [FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher) (лаунчер Minecraft: Java Edition для Android на базе ядра [HMCL](https://github.com/HMCL-dev/HMCL) и бэкенда [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android)). Основные изменения: поддержка контейнера Zhuoyitong в HarmonyOS и процессоров Kirin, встроенные рендереры и полное удаление вызовов Vulkan.
 
-> **Неофициальная сборка**: не связана с командами FoldCraftLauncher и MobileGlues. Проект является производной работой под GPL-3.0; лицензии см. в [LICENSE](LICENSE) и [NOTICE.md](NOTICE.md).
+Проект не связан с командами FoldCraftLauncher и MobileGlues. Распространяется под GPL-3.0, лицензии см. в [LICENSE](LICENSE) и [NOTICE.md](NOTICE.md).
 
----
+## Изменения
 
-## 🚀 Возможности
+- Работа в HarmonyOS и Zhuoyitong: SVE отключается на процессорах Kirin; исправлено зависание установки Forge, NeoForge и OptiFine и импорта сборок с Forge в HarmonyOS 7; добавлен параметр «совместимость клавиатуры и мыши (контейнер)»
+- Встроены три рендерера: MobileGlues, MobileGL и Krypton Wrapper. Они выбираются автоматически по версии MC: 1.17.1 и раньше — Krypton Wrapper, 1.18–26.2 — MobileGlues, 26.3 и новее — MobileGL. Плагин рендерера не нужен
+- Все вызовы Vulkan удалены: ни запуск, ни рендеринг не используют Vulkan
+- Удалены пункт проверки обновлений, окно новой версии и список изменений
+- Отмена установки сборки сразу прекращает запись; после ошибки или отмены не остаётся версии, которую нельзя удалить
+- Имя пакета `com.harmony.fcl`, название Harmony FCL — можно ставить рядом с официальной версией
+- Всё остальное из оригинала сохранено: любые версии MC, моды, сборки, ресурспаки, шейдеры, миры, несколько версий Java, конвертация раскладок управления и т. д.
 
-- **Поддержка HarmonyOS / Zhuoyitong**: отключение SVE-векторизации на Kirin; исправлено зависание установки Forge / NeoForge / OptiFine и импорта сборок с Forge в HarmonyOS 7; добавлен переключатель «совместимость клавиатуры и мыши (контейнер)»
-- **Три встроенных рендерера**: MobileGlues, MobileGL и Krypton Wrapper, выбираются автоматически по версии MC (≤ 1.17.1 → Krypton Wrapper; 1.18–26.2 → MobileGlues; 26.3+ → MobileGL). Плагины рендереров не требуются
-- **Без Vulkan**: все вызовы Vulkan удалены на уровне исходного кода — и при запуске, и при рендеринге
-- **Без уведомлений об обновлениях**: пункт проверки обновлений, окно новой версии и список изменений удалены на уровне исходного кода
-- **Надёжная установка**: отмена установки/импорта сразу прекращает запись; после ошибки или отмены остатки автоматически очищаются и удаляются вручную
-- **Сосуществует с официальным FCL**: имя пакета `com.harmony.fcl`, название Harmony FCL, отдельный каталог данных
-- **Все функции оригинала**: любые версии MC, моды/сборки/ресурспаки/шейдеры/миры, несколько версий Java (8/17/21/25), импорт/экспорт раскладок управления и другое
-
----
-
-## 🎮 Скриншоты
+## Скриншоты
 
 <div align="center">
   <img src="/.github/images/ui_main_light.jpg" width="30%" alt="Светлая тема">
@@ -40,25 +34,18 @@
   <img src="/.github/images/game.jpg" width="30%" alt="В игре">
 </div>
 
----
+## Сборка
 
-## 🔨 Сборка
+Инструкция по сборке, ключи подписи и подробности — в [BUILD.md](BUILD.md). В репозитории нет client id для входа через Microsoft; при самостоятельной сборке укажите `oauth.api.key` в `local.properties`, иначе вход через Microsoft работать не будет.
 
-Инструкция по сборке, подпись и подробности изменений — в [BUILD.md](BUILD.md).
+## Лицензия
 
-*Примечание: в форке нет Microsoft OAuth client id. Перед сборкой укажите `oauth.api.key` в `local.properties`, иначе вход через Microsoft работать не будет.*
+GPL-3.0, см. [LICENSE](LICENSE).
 
----
-
-## 📜 Лицензия
-
-Проект распространяется по лицензии **[GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html)**.
-
----
-
-## 🤝 Благодарности
+## Благодарности
 
 - [FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher): оригинальный проект
 - [HMCL](https://github.com/HMCL-dev/HMCL), [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android): ядро и бэкенд запуска
 - [MobileGlues](https://github.com/MobileGL-Dev/MobileGlues), [MobileGL](https://github.com/MobileGL-Dev/MobileGL), [NG-GL4ES](https://github.com/ShirosakiMio/NG-GL4ES): рендереры
-- Полный список зависимостей и благодарностей — в [README](https://github.com/FCL-Team/FoldCraftLauncher#readme) оригинала
+
+Полный список зависимостей и благодарностей — в [README](https://github.com/FCL-Team/FoldCraftLauncher#readme) оригинала.

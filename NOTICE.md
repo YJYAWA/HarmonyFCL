@@ -1,22 +1,12 @@
 # 第三方组件与许可证
 
-本仓库是 [FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher)（GPL-3.0）的衍生作品，
-因此整体以 **GPL-3.0** 分发，见 [LICENSE](LICENSE)。
+本仓库是 [FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher)（GPL-3.0）的衍生作品，整体按 GPL-3.0 分发，见 [LICENSE](LICENSE)。
 
-下面是随本仓库或随构建产物一同分发的第三方组件。**本 fork 只修改了 MobileGlues、MobileGL
-与 FoldCraftLauncher 自身的源码**，其余组件均为原样使用。
+下面列出随本仓库或构建产物一起分发的第三方组件。本 fork 只改过 MobileGlues、MobileGL 和 FoldCraftLauncher 自身的源码，其余组件都是原样使用。
 
-> **本次修改（2026-10-01）**：补齐随 APK 分发的许可证文本与 `assets/NOTICE.txt`（见**第四节**），
-> 并补上 Terracotta / EasyTier / Rust 依赖的声明（见**第五节**）与
-> 缺许可证文本组件的清单（见**第六节**）。本次**只改文档与新增许可证文本文件，
-> 未改动任何源码或构建产物**。
+2026-10-01 补充了随 APK 分发的许可证文本和 `assets/NOTICE.txt`（第四节），以及 Terracotta / EasyTier / Rust 依赖的声明（第五节）和缺许可证文本组件的清单（第六节）。那次只改了文档和新增许可证文本，没有动源码和构建产物。
 
-> **许可证文本随 APK 分发。** 除了本仓库里的许可证文件，构建产物自身也携带合规信息：
-> `FCL/src/main/assets/licenses/` 下的 `GPL-3.0.txt`、`LGPL-2.1.txt`、`LGPL-3.0.txt`、
-> `AGPL-3.0.txt`、`EasyTier-LGPL-3.0.txt`，以及 `FCL/src/main/assets/NOTICE.txt`
-> （本应用的许可证声明与完整第三方组件清单）。这些文件会随 APK 的 `assets/` 一并分发，
-> 因此**只拿到 APK 的接收者也能看到许可证全文与源码获取方式**。
-> 核对命令：`unzip -l HarmonyFCL-<版本>-<abi>.apk | grep -E 'assets/(licenses/|NOTICE)'`。
+构建产物里也带着许可证信息：`FCL/src/main/assets/licenses/` 下有 `GPL-3.0.txt`、`LGPL-2.1.txt`、`LGPL-3.0.txt`、`AGPL-3.0.txt`、`EasyTier-LGPL-3.0.txt`，另外还有 `FCL/src/main/assets/NOTICE.txt`（本应用的许可证声明与完整第三方组件清单）。这些文件会打进 APK 的 `assets/`，所以只拿到 APK 的人也能看到许可证全文和源码获取方式。可以用 `unzip -l HarmonyFCL-<版本>-<abi>.apk | grep -E 'assets/(licenses/|NOTICE)'` 核对。
 
 ---
 
