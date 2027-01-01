@@ -17,8 +17,8 @@ import com.tungsten.fcl.game.HMCLModpackInstallTask;
 import com.tungsten.fclcore.download.cleanroom.CleanroomInstallTask;
 import com.tungsten.fclcore.download.fabric.FabricAPIInstallTask;
 import com.tungsten.fclcore.download.fabric.FabricInstallTask;
-import com.tungsten.fclcore.download.forge.BundledForgeInstallTask;
 import com.tungsten.fclcore.download.forge.ForgeNewInstallTask;
+import com.tungsten.fclcore.download.forge.ForgeOldInstallTask;
 import com.tungsten.fclcore.download.game.GameAssetDownloadTask;
 import com.tungsten.fclcore.download.game.GameInstallTask;
 import com.tungsten.fclcore.download.legacyfabric.LegacyFabricAPIInstallTask;
@@ -287,7 +287,7 @@ public final class TaskListPane extends FCLAdapter {
             task.setName(getContext().getString(R.string.install_installer_install, getContext().getString(R.string.install_installer_game)));
         } else if (task instanceof CleanroomInstallTask) {
             task.setName(getContext().getString(R.string.install_installer_install, getContext().getString(R.string.install_installer_cleanroom)));
-        } else if (task instanceof BundledForgeInstallTask || task instanceof ForgeNewInstallTask) {
+        } else if (task instanceof ForgeNewInstallTask || task instanceof ForgeOldInstallTask) {
             task.setName(getContext().getString(R.string.install_installer_install, getContext().getString(R.string.install_installer_forge)));
         } else if (task instanceof NeoForgeInstallTask || task instanceof NeoForgeOldInstallTask) {
             task.setName(getContext().getString(R.string.install_installer_install, getContext().getString(R.string.install_installer_neoforge)));

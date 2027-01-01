@@ -144,8 +144,8 @@ android {
         //   versionName 与上游同步（FCL 自身有基于 versionName 的解析，不能自作主张）
         //   versionCode 取上游 +1，与官方包区分开——本 fork 包名是 com.harmony.fcl，
         //   本就可与官方版共存，versionCode 只用于自己这边的升级判定
-        versionCode = 1355
-        versionName = "1.3.5.4"
+        versionCode = 1353
+        versionName = "1.3.5.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
@@ -241,13 +241,6 @@ android {
 
     // 上游声明 27.0.12077973；本地只有 27.3.13750724（同一大版本），复用已装的这一个
     ndkVersion = "27.3.13750724"
-
-    // 内置 Forge 实例包（assets/forge_bundle.bin，由 scripts/build_forge_bundle.py 生成）。
-    // 必须不压缩存储：运行时靠 AssetManager.openFd() 拿 APK 内的起始偏移做随机读取（读单个 jar 条目），
-    // 被 aapt 压缩后 openFd 会直接失败。
-    androidResources {
-        noCompress += "bin"
-    }
 
     splits {
         if (targetAbis != null) {

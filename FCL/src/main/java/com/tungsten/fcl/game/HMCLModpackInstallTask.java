@@ -21,9 +21,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import com.tungsten.fcl.setting.Profile;
 import com.tungsten.fclcore.download.DefaultDependencyManager;
-import com.tungsten.fclcore.download.GameBuilder;
 import com.tungsten.fclcore.download.LibraryAnalyzer;
-import com.tungsten.fclcore.download.forge.ForgeBundleStore;
 import com.tungsten.fclcore.game.Version;
 import com.tungsten.fclcore.mod.MinecraftInstanceTask;
 import com.tungsten.fclcore.mod.Modpack;
@@ -61,14 +59,7 @@ public final class HMCLModpackInstallTask extends Task<Void> {
         if (repository.hasVersion(name) && !json.exists())
             throw new IllegalArgumentException("Version " + name + " already exists");
 
-        // 整合包要求的 Forge 版本若已内置：游戏 jar + json 同样从内置包抽取（不下载原版、不运行安装器），
-        // 把 forge 交给 builder 走内置路径；否则保持原样（原版由 builder 安装，Forge 由下面的 execute 处理）
-        String bundledForge = findBundledForgeVersion();
-        GameBuilder builder = dependency.gameBuilder().name(name).gameVersion(modpack.getGameVersion());
-        if (bundledForge != null) {
-            builder.version("forge", bundledForge);
-        }
-        dependents.add(builder.buildAsync());
+        dependents.add(dependency.gameBuilder().name(name).gameVersion(modpack.getGameVersion()).buildAsync());
 
         onDone().register(event -> {
             if (event.isFailed()) repository.removeVersionFromDisk(name);
@@ -114,18 +105,5 @@ public final class HMCLModpackInstallTask extends Task<Void> {
         }
 
         dependencies.add(libraryTask.thenComposeAsync(repository::saveAsync));
-    }
-
-    /** pack.json 声明的 Forge 版本若已内置，返回内使用的版本号；否则 null。 */
-    private String findBundledForgeVersion() {
-        try {
-            String json = CompressingUtils.readTextZipEntry(zipFile.toPath(), "minecraft/pack.json");
-            Version originalVersion = JsonUtils.GSON.fromJson(json, Version.class).setId(name).setJar(null);
-            String forgeVersion = LibraryAnalyzer.analyze(originalVersion, null)
-                    .getVersion(LibraryAnalyzer.LibraryType.FORGE).orElse(null);
-            return forgeVersion != null && ForgeBundleStore.hasBundle(modpack.getGameVersion(), forgeVersion) ? forgeVersion : null;
-        } catch (Exception ignore) {
-            return null;
-        }
     }
 }

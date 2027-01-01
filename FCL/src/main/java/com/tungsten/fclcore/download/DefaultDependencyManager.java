@@ -20,7 +20,7 @@ package com.tungsten.fclcore.download;
 import com.tungsten.fcl.FCLApp;
 import com.tungsten.fcl.R;
 import com.tungsten.fclcore.download.cleanroom.CleanroomInstallTask;
-import com.tungsten.fclcore.download.forge.BundledForgeInstallTask;
+import com.tungsten.fclcore.download.forge.ForgeInstallTask;
 import com.tungsten.fclcore.download.game.GameAssetDownloadTask;
 import com.tungsten.fclcore.download.game.GameDownloadTask;
 import com.tungsten.fclcore.download.game.GameLibrariesTask;
@@ -149,13 +149,6 @@ public class DefaultDependencyManager extends AbstractDependencyManager {
     public Task<Version> installLibraryAsync(String gameVersion, Version baseVersion, String libraryId, String libraryVersion) {
         if (baseVersion.isResolved()) throw new IllegalArgumentException("Version should not be resolved");
 
-        // Forge 只从随包内置的实例包抽取 jar + json（版本号精确匹配不到时回落到同 MC 版本的内置 Forge；
-        // 该 MC 版本没有内置 Forge 时由任务立即报错），不加载远端版本表、不下载/运行安装器、安装期不补全资源
-        if (GameComponentType.FORGE.getPatchId().equals(libraryId)) {
-            return new BundledForgeInstallTask(this, baseVersion.getId(), gameVersion, libraryVersion)
-                    .withStage(String.format("fcl.install.%s:%s", libraryId, libraryVersion));
-        }
-
         GameComponentType componentType = GameComponentType.fromPatchId(libraryId);
         if (componentType == null)
             throw new IllegalArgumentException("Unrecognized component type: " + libraryId);
@@ -171,11 +164,6 @@ public class DefaultDependencyManager extends AbstractDependencyManager {
     @Override
     public Task<Version> installLibraryAsync(Version baseVersion, ComponentRemoteVersion libraryVersion) {
         if (baseVersion.isResolved()) throw new IllegalArgumentException("Version should not be resolved");
-
-        if (libraryVersion.getComponentType() == GameComponentType.FORGE) {
-            return new BundledForgeInstallTask(this, baseVersion.getId(), libraryVersion.getGameVersion(), libraryVersion.getSelfVersion())
-                    .withStage(String.format("fcl.install.%s:%s", libraryVersion.getComponentType().getPatchId(), libraryVersion.getSelfVersion()));
-        }
 
         AtomicReference<Version> removedLibraryVersion = new AtomicReference<>();
 
@@ -209,7 +197,11 @@ public class DefaultDependencyManager extends AbstractDependencyManager {
                     } catch (IOException ignore) {
                     }
 
-                    // Forge 安装器（离线 jar）不再支持：Forge 实例一律从内置包安装，见 BundledForgeInstallTask
+                    try {
+                        return ForgeInstallTask.install(this, oldVersion, installer);
+                    } catch (IOException ignore) {
+                    }
+
                     try {
                         return OptiFineInstallTask.install(this, oldVersion, installer);
                     } catch (IOException ignore) {

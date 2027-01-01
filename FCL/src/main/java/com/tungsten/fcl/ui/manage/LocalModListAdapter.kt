@@ -25,17 +25,15 @@ import com.tungsten.fclcore.mod.LocalModFile
 import com.tungsten.fclcore.mod.ModLoaderType
 import com.tungsten.fclcore.mod.RemoteMod
 import com.tungsten.fclcore.util.Logging
+import com.tungsten.fclcore.util.StringUtils
 import com.tungsten.fcllibrary.component.theme.ThemeEngine
 import com.tungsten.fcllibrary.util.LocaleUtils
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.util.Optional
 import java.util.logging.Level
@@ -57,16 +55,7 @@ class LocalModListAdapter(
 
     val drawable = AppCompatResources.getDrawable(context, R.drawable.ic_cube)!!
     private val jobs = HashMap<String, Job>()
-    /**
-     * 搜索触发的后台远端查询，与可见条目的查询分开，条目滑出屏幕或列表重绑定时不取消
-     */
-    private val searchJobs = HashMap<String, Job>()
-    private val searchQueryLimiter = Semaphore(4)
     private var recyclerView: RecyclerView? = null
-    private val checkStates = arrayOf(
-        intArrayOf(android.R.attr.state_checked),
-        intArrayOf()
-    )
 
     fun listProperty(): ListProperty<ModInfoObject> {
         return listProperty
@@ -150,62 +139,6 @@ class LocalModListAdapter(
         recyclerView?.post { refreshVisibleQueries() }
     }
 
-    /**
-     * 取消搜索触发的后台远端查询
-     */
-    fun cancelSearchQueries() {
-        searchJobs.values.forEach { it.cancel() }
-        searchJobs.clear()
-    }
-
-    /**
-     * 对未解析的条目发起搜索触发的后台远端查询，当前搜索结果优先
-     */
-    fun startSearchQueries(mods: List<ModInfoObject>) {
-        for (modInfoObject in listProperty) {
-            startSearchQuery(modInfoObject)
-        }
-        for (modInfoObject in mods) {
-            startSearchQuery(modInfoObject)
-        }
-    }
-
-    private fun startSearchQuery(modInfoObject: ModInfoObject) {
-        if (modInfoObject.remoteMod != null) return
-        val key = modInfoObject.modInfo.fileName
-        // 搜索查询接管可见条目的旧查询，避免同一文件名重复请求
-        jobs.remove(key)?.cancel()
-        if (searchJobs[key]?.isActive == true) return
-        val job = MainActivity.getInstance().lifecycleScope.launch {
-            delay(200L.milliseconds)
-            val lookup = searchQueryLimiter.withPermit { queryRemoteMod(modInfoObject) }
-            if (isActive) {
-                applyLookup(modInfoObject, lookup)?.let {
-                    refreshBoundRemoteMod(modInfoObject)
-                    modListPage.onRemoteModLoaded(modInfoObject)
-                }
-            }
-        }
-        searchJobs[key] = job
-    }
-
-    /**
-     * 远端信息加载完成后刷新结果列表中的条目
-     */
-    private fun refreshBoundRemoteMod(modInfoObject: ModInfoObject) {
-        val recyclerView = recyclerView ?: return
-        val position = listProperty.indexOf(modInfoObject)
-        if (position < 0) return
-        val mod = modInfoObject.remoteMod ?: return
-        val holder = recyclerView.findViewHolderForAdapterPosition(position)
-        if (holder != null) {
-            applyRemoteMod(ItemLocalModBinding.bind(holder.itemView), mod, modInfoObject)
-        } else {
-            // 条目可能位于 RecyclerView 的复用缓存中，需要通知一次以便重新绑定时刷新
-            notifyItemChanged(position)
-        }
-    }
-
     private fun refreshVisibleQueries() {
         val recyclerView = recyclerView ?: return
         val layoutManager = recyclerView.layoutManager ?: return
@@ -218,22 +151,6 @@ class LocalModListAdapter(
             if (modInfoObject.remoteMod != null) continue
             startRemoteModQuery(holder, ItemLocalModBinding.bind(child), modInfoObject)
         }
-    }
-
-    // 选中行背景与主色相同，未勾选时复用勾选态暗色描边，避免同色不可见
-    private fun applySelectionStyle(binding: ItemLocalModBinding, selected: Boolean) {
-        val theme = ThemeEngine.getInstance().getTheme()
-        binding.parent.backgroundTintList = ColorStateList(
-            arrayOf<IntArray?>(intArrayOf()),
-            intArrayOf(if (selected) theme.getColor() else theme.ltColor)
-        )
-        binding.check.buttonTintList = ColorStateList(
-            checkStates,
-            intArrayOf(
-                theme.opaqueDkColor,
-                if (selected) theme.opaqueDkColor else theme.opaqueColor
-            )
-        )
     }
 
     private fun getTag(modInfoObject: ModInfoObject): String {
@@ -287,29 +204,45 @@ class LocalModListAdapter(
         }
         jobs[key]?.cancel()
         jobs.remove(key)
-        applySelectionStyle(binding, selectedItemsProperty.contains(modInfoObject))
+        binding.parent.backgroundTintList = ColorStateList(
+            arrayOf<IntArray?>(intArrayOf()),
+            intArrayOf(
+                if (selectedItemsProperty.contains(modInfoObject)) ThemeEngine.getInstance()
+                    .getTheme().getColor() else ThemeEngine.getInstance().getTheme()
+                    .ltColor
+            )
+        )
         ThemeEngine.getInstance().unregisterEvent(binding.root)
-        var initialThemeEvent = true
         ThemeEngine.getInstance().registerEvent(binding.root) {
-            if (initialThemeEvent) {
-                initialThemeEvent = false
-                return@registerEvent
-            }
-            // FCLCheckBox 的主题回调也会重设 tint，post 到本轮刷新结束后写回
-            binding.root.post {
-                val position = holder.bindingAdapterPosition
-                val current = if (position in 0 until listProperty.size) listProperty[position] else null
-                if (current === modInfoObject) {
-                    applySelectionStyle(binding, selectedItemsProperty.contains(modInfoObject))
-                }
-            }
+            binding.parent.backgroundTintList = ColorStateList(
+                arrayOf<IntArray?>(intArrayOf()),
+                intArrayOf(
+                    if (selectedItemsProperty.contains(modInfoObject)) ThemeEngine.getInstance()
+                        .getTheme().color else ThemeEngine.getInstance().getTheme()
+                        .ltColor
+                )
+            )
         }
         binding.parent.setOnClickListener { _: View? ->
-            val selected = !selectedItemsProperty.contains(modInfoObject)
-            fromSelf = true
-            if (selected) selectedItemsProperty.add(modInfoObject) else selectedItemsProperty.remove(modInfoObject)
-            fromSelf = false
-            applySelectionStyle(binding, selected)
+            if (selectedItemsProperty.contains(modInfoObject)) {
+                fromSelf = true
+                selectedItemsProperty.remove(modInfoObject)
+                fromSelf = false
+                binding.parent.backgroundTintList = ColorStateList(
+                    arrayOf<IntArray?>(
+                        intArrayOf()
+                    ), intArrayOf(ThemeEngine.getInstance().getTheme().ltColor)
+                )
+            } else {
+                fromSelf = true
+                selectedItemsProperty.add(modInfoObject)
+                fromSelf = false
+                binding.parent.backgroundTintList = ColorStateList(
+                    arrayOf<IntArray?>(
+                        intArrayOf()
+                    ), intArrayOf(ThemeEngine.getInstance().getTheme().getColor())
+                )
+            }
         }
         //必须先清除Listener
         binding.check.setOnCheckedChangeListener(null)
@@ -318,7 +251,7 @@ class LocalModListAdapter(
             modInfoObject.active.set(checked)
             onChecked.invoke()
         }
-        binding.name.text = modInfoObject.displayName
+        binding.name.text = modInfoObject.title
         val tag = getTag(modInfoObject)
         binding.tag.text = tag
         binding.tag.visibility = if (tag == "") View.GONE else View.VISIBLE
@@ -381,75 +314,49 @@ class LocalModListAdapter(
         modInfoObject: ModInfoObject
     ) {
         val key = modInfoObject.modInfo.fileName
-        if (searchJobs[key]?.isActive == true) {
-            holder.itemView.tag = null
-            return
-        }
         val existing = jobs[key]
         if (existing != null && existing.isActive) return
         holder.itemView.tag = key
         val job = MainActivity.getInstance().lifecycleScope.launch {
             delay(200L.milliseconds)
-            val lookup = queryRemoteMod(modInfoObject)
+            val mod = withContext(Dispatchers.IO) {
+                for (type in RemoteMod.Type.entries.toTypedArray()) {
+                    ensureActive()
+                    try {
+                        if (modInfoObject.remoteMod == null) {
+                            val remoteVersion: Optional<RemoteMod.Version?> =
+                                type.remoteModRepository.getRemoteVersionByLocalFile(
+                                    modInfoObject.modInfo,
+                                    modInfoObject.modInfo.file
+                                )
+                            if (remoteVersion.isPresent) {
+                                val remoteMod: RemoteMod? = type.remoteModRepository
+                                    .getModById(remoteVersion.get().modid())
+                                modInfoObject.modInfo.remoteVersion =
+                                    remoteVersion.get()
+                                modInfoObject.remoteMod = remoteMod
+                            } else {
+                                continue
+                            }
+                        }
+                        return@withContext modInfoObject.remoteMod
+                    } catch (e: Throwable) {
+                        Logging.LOG.log(
+                            Level.SEVERE,
+                            "getRemoteVersionByLocalFile error: ${modInfoObject.modInfo.file.fileName}\n${e.toString()}"
+                        )
+                    }
+                }
+                null
+            }
             if (isActive) {
-                applyLookup(modInfoObject, lookup)?.let {
+                mod?.let {
                     applyRemoteMod(binding, it, modInfoObject)
-                    modListPage.onRemoteModLoaded(modInfoObject)
                 }
             }
         }
         jobs[key] = job
     }
-
-    /**
-     * 查询远端模组信息并返回结果，不修改条目状态
-     */
-    private suspend fun queryRemoteMod(modInfoObject: ModInfoObject): RemoteModLookup? {
-        if (modInfoObject.remoteMod != null) return null
-        return withContext(Dispatchers.IO) {
-            for (type in RemoteMod.Type.entries.toTypedArray()) {
-                ensureActive()
-                try {
-                    val remoteVersion: Optional<RemoteMod.Version?> =
-                        type.remoteModRepository.getRemoteVersionByLocalFile(
-                            modInfoObject.modInfo,
-                            modInfoObject.modInfo.file
-                        )
-                    ensureActive()
-                    if (!remoteVersion.isPresent) {
-                        continue
-                    }
-                    val remoteMod: RemoteMod? = type.remoteModRepository
-                        .getModById(remoteVersion.get().modid())
-                    ensureActive()
-                    return@withContext RemoteModLookup(remoteVersion.get(), remoteMod)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    Logging.LOG.log(
-                        Level.SEVERE,
-                        "getRemoteVersionByLocalFile error: ${modInfoObject.modInfo.file.fileName}\n${e.toString()}"
-                    )
-                }
-            }
-            null
-        }
-    }
-
-    /**
-     * 仅在 UI 线程把查询结果写回条目，已由其他查询写入时跳过
-     */
-    private fun applyLookup(modInfoObject: ModInfoObject, lookup: RemoteModLookup?): RemoteMod? {
-        if (lookup == null || modInfoObject.remoteMod != null) return null
-        modInfoObject.modInfo.remoteVersion = lookup.version
-        modInfoObject.remoteMod = lookup.remoteMod
-        return lookup.remoteMod
-    }
-
-    private class RemoteModLookup(
-        val version: RemoteMod.Version,
-        val remoteMod: RemoteMod?
-    )
 
     override fun onViewDetachedFromWindow(holder: ViewHolder) {
         super.onViewDetachedFromWindow(holder)
@@ -468,8 +375,14 @@ class LocalModListAdapter(
         binding.icon.visibility = View.VISIBLE
         Glide.with(binding.icon).load(mod.iconUrl).error(drawable)
             .into(binding.icon)
-        binding.name.text = modInfoObject.displayName
+        binding.name.text = mod.title
         binding.jump.visibility = View.VISIBLE
+        modInfoObject.projectInfo?.let { projectInfo ->
+            val name = projectInfo.mainName()
+            if (name.isNotEmpty() && StringUtils.containsChinese(name)) {
+                binding.name.text = "[${name}]${mod.title}"
+            }
+        }
     }
 
     override fun getItemCount(): Int {

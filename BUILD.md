@@ -257,36 +257,6 @@ export JAVA_HOME=/path/to/jdk-17
 产物：`FCL/build/outputs/apk/release/HarmonyFCL-1.3.3.6-<abi>.apk`（每个约 190–200MB，
 其中 JRE 资产占大头）。
 
-### 3.2 内置 Forge 实例包（构建前必须先生成）
-
-Forge 安装不再下载、不再运行安装器 jar（卓易通等容器里装器会卡死）：安装 Forge 实例 = 从
-`assets/forge_bundle.bin` 抽取内置的完整版本 json + 客户端 jar，按用户输入的实例名改名。
-这个文件约 650 MB（大于 GitHub 单文件 100 MB 上限），**不入库**，每次 clean 构建前先生成：
-
-```bash
-python scripts/build_forge_bundle.py \
-  --versions D:/minecraft/.minecraft/versions \
-  --out FCL/src/main/assets/forge_bundle.bin
-```
-
-- 脚本把每个 `<id>/<id>.json` + `<id>/<id>.jar` 收进一个不压缩存储的 asset（`androidResources.noCompress += "bin"`）。
-  jar 条目按内容去重后以 raw deflate 存放，62 个实例由 1.24 GB 压到约 655 MB；索引里记录 mc / forge 版本号
-  （归一化后匹配 BMCLAPI、CurseForge、HMCL pack.json 等各来源的写法）。
-- 运行时由 `ForgeBundleStore` / `ForgeBundle` 读取：`AssetManager.openFd()` 拿 APK 内偏移做随机读，
-  抽取 `versions/<实例名>/<实例名>.jar` 与 `<实例名>.json`（json 的 `id` 同步改成实例名），然后返回
-  `markAsResolved` 后的 `Version`，`saveAsync` 直接写盘，不经过 `MaintainTask`。
-- **安装期不补全任何库/资源**（`BundledForgeInstallTask` 只抽文件），缺失的库与资源由启动链的
-  `checkGameCompletionAsync` 在启动时下载。
-- 版本列表（`ForgeBMCLVersionList` / `ForgeVersionList`）只列出内置包里的版本，不访问远端，离线也能选。
-- ⚠️ 已知边界：`1.12.2–1.16.5` 的版本 json 引用了安装器生成的 `net.minecraftforge:forge:<mc>-<ver>`
-  （universal），`1.20.4+` / `26.x` 引用了 `net.minecraftforge:forge:<mc>-<ver>:client`（几十 MB 的
-  补丁后客户端）。这两个文件在版本目录里不存在、也没有下载 URL（json 里 url 为空串），内置包装不了。
-  如果设备 `libraries/` 里没有它们，这些版本启动时 `GameLibrariesTask` 会记一条警告并跳过，游戏会因缺库失败。
-  需要彻底解决就得把对应 libraries 产物也并进内置包。
-- 整合包（Curse / Modrinth / MCBBS / Server / HMCL）走 `DefaultGameBuilder.version("forge", …)` 或
-  `HMCLModpackInstallTask`，同样命中内置抽取路径，不再下载原版/运行安装器。
-- 单测：`ForgeBundleTest` 用合成小包验证格式解析、版本号归一化与抽取（不依赖真机与 650 MB 产物）。
-
 ---
 
 ## 3.5 本机构建需要给 Gradle 挂代理

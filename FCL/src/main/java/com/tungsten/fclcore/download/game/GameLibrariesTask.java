@@ -26,7 +26,6 @@ import com.tungsten.fclcore.task.FileDownloadTask;
 import com.tungsten.fclcore.task.Task;
 import com.tungsten.fclcore.util.LibFilter;
 import com.tungsten.fclcore.util.Logging;
-import com.tungsten.fclcore.util.StringUtils;
 import com.tungsten.fclcore.util.io.CompressingUtils;
 import com.tungsten.fclcore.util.io.FileUtils;
 import com.tungsten.fclcore.util.versioning.GameVersionNumber;
@@ -113,13 +112,6 @@ public final class GameLibrariesTask extends Task<Void> {
         return false;
     }
 
-    /** 是否有可用的下载地址：OptiFine 依赖安装器生成（无 url），其余按 getDownload() 的最终地址判空 */
-    private static boolean canDownload(Library library) {
-        if (!library.hasDownloadURL() && "optifine".equals(library.getGroupId()))
-            return false;
-        return StringUtils.isNotBlank(library.getDownload().getUrl());
-    }
-
     @Override
     public void execute() throws IOException {
         GameRepository gameRepository = dependencyManager.getGameRepository();
@@ -140,17 +132,8 @@ public final class GameLibrariesTask extends Task<Void> {
                     }
                 }
             }
-            if (shouldDownloadLibrary(gameRepository, version, library, integrityCheck)) {
-                if (canDownload(library)) {
-                    dependencies.add(new LibraryDownloadTask(dependencyManager, file.toPath(), library));
-                } else {
-                    // 安装器生成的库（如 Forge 的 :client / 旧版 universal）在 json 里 url 为空串，无法下载：
-                    // 先试本地缓存，拿不到就跳过，不要拿空 URL 去下载
-                    if (library.hasDownloadURL()) {
-                        Logging.LOG.log(Level.WARNING, "Library has no download url, skipped: " + library.getName());
-                    }
-                    dependencyManager.getCacheRepository().tryCacheLibrary(library, file.toPath());
-                }
+            if (shouldDownloadLibrary(gameRepository, version, library, integrityCheck) && (library.hasDownloadURL() || !"optifine".equals(library.getGroupId()))) {
+                dependencies.add(new LibraryDownloadTask(dependencyManager, file.toPath(), library));
             } else {
                 dependencyManager.getCacheRepository().tryCacheLibrary(library, file.toPath());
             }

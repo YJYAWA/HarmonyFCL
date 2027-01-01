@@ -229,7 +229,10 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 _uiManager = uiManager
                 uiManager.registerDefaultBackEvent {
                     if (uiManager.currentUI === uiManager.mainUI) {
-                        finishAffinity()
+                        val i = Intent(Intent.ACTION_MAIN)
+                        i.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        i.addCategory(Intent.CATEGORY_HOME)
+                        startActivity(i)
                         exitProcess(0)
                     } else {
                         home.isSelected = true

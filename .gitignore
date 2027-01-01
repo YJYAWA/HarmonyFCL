@@ -59,6 +59,3 @@ harmony-fcl.jks
 /third_party/MobileGL/build-*/
 
 /.dsh
-
-# 内置 Forge 实例包（约 650 MB，由 scripts/build_forge_bundle.py 生成，不入库）
-FCL/src/main/assets/forge_bundle.bin

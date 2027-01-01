@@ -1,20 +1,20 @@
 [
   {
     "type": "release",
-    "versionCode": 1355,
-    "versionName": "1.3.5.4",
-    "date": "2026.12.22",
+    "versionCode": 1351,
+    "versionName": "1.3.5.1",
+    "date": "2026.12.07",
     "description": [
       {
         "lang": "en",
-        "text": "(Translated from Chinese by AI)\n1. Added built-in game version data for the 26.4 and 26.4.1 series\n2. Rewrote the in-game log window with RecyclerView, batching log updates on the UI thread to improve output performance (#2115)\n3. Fixed the home screen skin preview disappearing after screen lock or going to the background (#2058 #2096)\n4. Fixed the error state on download detail and mod info pages being overwritten by the loading state when a request fails (#2107)\n5. Fixed new entries at the top being invisible when the version list is scrolled to the top"
+        "text": "(Translated from Chinese by AI)\n1. Added a \"Swipe Sprint\" option to the direction control editor: an enable toggle, a sprint threshold and a sprint keycode. Pushing the rocker north past the threshold presses the configured key (left Ctrl by default) and keeps it until the stick leaves the trigger area, with a 10% hysteresis band to prevent flicker (#2035)\n2. Added preview thumbnails to the cape list in the Microsoft account skin page: each cape now shows its front-side texture in a card with the Active marker, and the texture is cached for the 3D preview\n3. Optimized the controller repository: the data source moved to the slim FCL-Controllers-Slim mirror (GitHub raw and a CNB mirror), icons and screenshots are now .webp, and uploads convert images to WebP automatically (icons capped at 512px, screenshots at 2048px)\n4. Fixed the launcher crashing when caching a huge mod version list: entries are now serialized through a length-limited writer and oversized ones are skipped before allocating the full string (#2075)\n5. Fixed opening the mod tab of the download page crashing after changing the UI scale or language: the list adapter cached in the Activity-scoped ViewModel no longer keeps a destroyed Activity, and search results are restored by rebuilding the list (#2065)\n6. Fixed 26.4-pre-3 failing to launch: JNA 5.19.1-mojang now loads natives as upstream 5.19.1 by stripping the -mojang suffix"
       },
       {
         "lang": "zh_CN",
-        "text": "(若启动器内下载缓慢请使用网盘下载,64位的请下载arm64，不知道该下哪个的请下载all）\n1.新增 26.4 与 26.4.1 系列内置游戏版本数据\n2.使用 RecyclerView 重写游戏内日志窗口，UI 线程批量刷新日志以优化输出性能 (#2115)\n3.修复首页皮肤预览在熄屏或切后台后消失的问题 (#2058 #2096)\n4.修复下载详情页与模组信息页请求失败时错误状态被加载状态覆盖的问题 (#2107)\n5.修复版本列表贴顶时顶部新增条目不可见的问题"
+        "text": "(若启动器内下载缓慢请使用网盘下载,64位的请下载arm64，不知道该下哪个的请下载all）\n1.新增：方向控件编辑页新增「上滑疾跑」，提供启用开关、疾跑阈值与疾跑键值。摇杆正北推杆超过阈值即按下设定按键（默认左 Ctrl），离开触发区后释放，并留 10% 滞回带防止临界抖动 (#2035)\n2.新增：微软账户皮肤管理页的披风列表改为带预览图的卡片，每条显示披风正面贴图缩略图与「选中」标记，贴图同时缓存供 3D 预览复用\n3.优化：控制器仓库迁移至 WebP 瘦身镜像（GitHub 的 FCL-Controllers-Slim 与 CNB 镜像），列表图标与截图改用 .webp，上传时自动转 WebP 压缩（图标长边 512、截图 2048）\n4.修复：加载超大模组版本列表时写缓存 OOM 导致启动器崩溃。缓存条目改为限长流式序列化，超过单条上限即中止并跳过，不再先拼出完整 JSON (#2075)\n5.修复：切换 UI 缩放或语言后打开下载页模组页签崩溃。Activity 重建时释放 ViewModel 中缓存的列表 adapter，搜索结果仍保留并在新页面重建列表 (#2065)\n6.修复：26.4-pre-3 因 JNA 版本号带 -mojang 后缀找不到 natives 而无法启动，现按原版 5.19.1 加载"
       }
     ],
-    "netdiskUrl": "https://pan.quark.cn/s/47b6f9388cbb",
-    "url": "https://github.com/FCL-Team/FoldCraftLauncher/releases/download/1.3.5.4/FCL-release-1.3.5.4-all.apk"
+    "netdiskUrl": "https://pan.quark.cn/s/82c44978c19e",
+    "url": "https://github.com/FCL-Team/FoldCraftLauncher/releases/download/1.3.5.1/FCL-release-1.3.5.1-all.apk"
   }
 ]
