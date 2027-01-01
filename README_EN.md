@@ -2,127 +2,63 @@
     <img width="75" src="/FCL/src/main/res/drawable/img_app.png"></img>
 </div>
 
-<h1 align="center">Fold Craft Launcher</h1>
+<h1 align="center">Harmony FCL</h1>
 
 <div align="center">
 
-[![Android CI](https://github.com/FCL-Team/FoldCraftLauncher/actions/workflows/build.yml/badge.svg)](https://github.com/FCL-Team/FoldCraftLauncher/actions/workflows/build.yml)
-![Downloads](https://img.shields.io/github/downloads/FCL-Team/FoldCraftLauncher/total?style=flat-square&color=f18cb9)
-![Release](https://img.shields.io/github/v/release/FCL-Team/FoldCraftLauncher?style=flat-square&color=f18cb9)
-
-[![Discord](https://img.shields.io/badge/Discord-red?logo=discord&logoColor=white)](https://discord.gg/ffhvuXTwyV)
-[![QQ](https://img.shields.io/badge/QQ-green)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=LwxydGEvBZJnn09sXOjkQo9tuuLcYwx5&authKey=seyY5pPUCIHMWS5FqVryq926T0G2GarSXetpxxV9DJxBVt%2FPcg1vxN%2F%2FXpsCowyk&noverify=0&group_code=762054349)
-[![Sponsor](https://img.shields.io/badge/sponsor-blue?logo=GitHub-Sponsors)](https://afdian.com/@tungs)
+An **unofficial fork** of [FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher), tailored for **HarmonyOS 5.0+ (Zhuoyitong container) and Kirin SoCs**.
 
 </div>
 
 🌍 **Language**  
 [简体中文](./README.md) | English | [Русский язык](./README_RU.md)
 
-> ✨ **Project Introduction**  
-> 「Fold Craft Launcher」 is a Minecraft: Java Edition launcher for Android platforms developed by the FCL Team. Built upon the core functionalities of [HMCL](https://github.com/HMCL-dev/HMCL) and using the [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android) backend, it enables users to enjoy Java Edition MC on mobile devices, supporting mod loading and operation across all versions.
+> ✨ **About**  
+> Harmony FCL is based on [FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher) (a Minecraft: Java Edition launcher for Android, powered by the core of [HMCL](https://github.com/HMCL-dev/HMCL) and the [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android) backend). It adds dedicated support for HarmonyOS's Zhuoyitong container and Kirin SoCs, embeds the renderers, and removes every Vulkan call path.
+
+> **Unofficial build**: not affiliated with the FoldCraftLauncher team or the MobileGlues team. This project is a GPL-3.0 derivative; see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
 
 ---
 
-## 🚀 Core Features
+## 🚀 Features
 
-✅ **Full Version Support**  
-- Native support for all Minecraft versions (including latest snapshots)
-- Mod loader support: Forge/NeoForge/LiteLoader/OptiFine/Fabric/Quilt/Cleanroom...
-
-⚙️ **Key Highlights**  
-- Built-in multi-version Java runtimes (Java 8/17/21/25) with custom Java import support
-- Virtual mouse and customizable key mapping
-- FCL↔ZalithLauncher2 control layout conversion, importing a ZL2 layout converts it automatically
-- Shaders support (requires VirGL/Zink/MG renderers)
-- Dynamic resource management (mods/modpacks/textures/shaders/saves)
-- Personalized theme customization (background/color schemes)
-- Supports [renderer pluginization](https://github.com/ShirosakiMio/FCLRendererPlugin)
+- **HarmonyOS / Zhuoyitong support**: disables SVE vectorization on Kirin SoCs; fixes Forge / NeoForge / OptiFine installation and Forge-based modpack import hanging on HarmonyOS 7; adds a "Desktop keyboard & mouse compatibility (container)" toggle
+- **Three built-in renderers**: MobileGlues, MobileGL and Krypton Wrapper, selected automatically by MC version (≤ 1.17.1 → Krypton Wrapper; 1.18 – 26.2 → MobileGlues; 26.3+ → MobileGL). No renderer plugins required
+- **No Vulkan**: all Vulkan call paths are removed at source level, both at launch and in rendering
+- **No update prompts**: update check entry, new-version dialog and changelog entry are removed at source level
+- **More reliable installs**: cancelling an install/import stops writes immediately; failed or cancelled installs are cleaned up automatically and can be deleted manually
+- **Coexists with official FCL**: package id `com.harmony.fcl`, app name Harmony FCL, separate data directory
+- **Full upstream feature set**: all MC versions, mods/modpacks/resource packs/shaders/worlds, multi-version Java (8/17/21/25), control layout import/export and more
 
 ---
 
 ## 🎮 Screenshots
 
 <div align="center">
-  <img src="/.github/images/ui_main_light.jpg" width="30%" alt="Light Theme">
-  <img src="/.github/images/ui_main_dark.jpg" width="30%" alt="Dark Theme">
-  <img src="/.github/images/game.jpg" width="30%" alt="Gameplay Preview">
+  <img src="/.github/images/ui_main_light.jpg" width="30%" alt="Light theme">
+  <img src="/.github/images/ui_main_dark.jpg" width="30%" alt="Dark theme">
+  <img src="/.github/images/game.jpg" width="30%" alt="In game">
 </div>
+
+---
+
+## 🔨 Building
+
+See [BUILD.md](BUILD.md) for build instructions, signing key notes and implementation details.
+
+*Note: this fork ships without a Microsoft OAuth client id. Set `oauth.api.key` in `local.properties` before building, otherwise Microsoft login will not work.*
 
 ---
 
 ## 📜 License
 
-This project is licensed under **[GPL-3.0 License](https://www.gnu.org/licenses/gpl-3.0.html)**
+Licensed under the **[GPL-3.0 License](https://www.gnu.org/licenses/gpl-3.0.html)**.
 
 ---
 
-## 🌍 Translation
+## 🤝 Credits
 
-We'd love your help with translations! The project's localization is managed on [Weblate](https://hosted.weblate.org/projects/foldcraftlauncher/) — no tools needed, just translate in your browser.
-
----
-
-## 🤝 Contributions & Acknowledgements
-### Contributors Wall
-<a href="https://github.com/FCL-Team/FoldCraftLauncher/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=FCL-Team/FoldCraftLauncher" />
-</a>
-
-### Related Projects
-- [HMCL](https://github.com/HMCL-dev/HMCL): source of core functionality (fclcore ported from `org.jackhuang.hmcl`)
-- [Boat and related projects](https://github.com/AOF-Dev/Boat)
-- [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android) (PojavLauncher's Android fork): JVM launching and rendering backend
-- [authlib-injector](https://github.com/yushijinhun/authlib-injector)
-- [EasyTier](https://github.com/EasyTier/EasyTier): underlying mesh networking for LAN play
-- [Terracotta](https://github.com/burningtnt/Terracotta): LAN play solution based on EasyTier (Terracotta module JNI wrapper)
-- [TouchController](https://github.com/TouchController/TouchController): touch controller dependency
-- [NG-GL4ES](https://github.com/ShirosakiMio/NG-GL4ES): gl4es fork renderer
-- [FCLRendererPlugin](https://github.com/ShirosakiMio/FCLRendererPlugin): renderer plugin extension
-- [FCLDriverPlugin](https://github.com/FCL-Team/FCLDriverPlugin): driver (Turnip etc.) plugin extension
-
-### Dependencies
-
-This launcher uses the following open source libraries:
-
-| Library | Copyright | License | Official Link |
-|---|---|---|---|
-| Amethyst-Android (Android fork of PojavLauncher) | AngelAuraMC | GPL-3.0 | https://github.com/AngelAuraMC/Amethyst-Android |
-| AndroidX (appcompat / constraintlayout / core-ktx / core-splashscreen / datastore / lifecycle / material / palette / recyclerview / viewpager2 / room) | The Android Open Source Project | Apache-2.0 | https://developer.android.com/jetpack |
-| ANGLE | The ANGLE Project Authors | BSD-3-Clause | https://chromium.googlesource.com/angle/angle |
-| Apache Commons (IO / Compress) | The Apache Software Foundation | Apache-2.0 | https://commons.apache.org/ |
-| bhook (ByteHook, exit code trapping) | ByteDance | MIT | https://github.com/bytedance/bhook |
-| Caciocavallo / cacio-tta (AWT support) | FCL-Team | GPL-2.0 + Classpath Exception | https://github.com/FCL-Team/caciocavallo17 |
-| chardet (charset detection) | Glavo | MPL-1.1 / GPL-3.0 / LGPL-3.0 | https://github.com/Glavo/java-chardet |
-| constant-pool-scanner | Jenkins community | CDDL-1.0 / GPL-2.0 | https://github.com/jenkinsci/constant-pool-scanner |
-| control-converter (semantics baseline of the FCL↔ZL2 control layout converter) | NingZeStudio | MIT | https://github.com/anylyralabs/control-converter |
-| discord-rpc | Discord Inc. | MIT | https://github.com/discord/discord-rpc |
-| EasyTier (networking layer embedded in Terracotta) | EasyTier Authors | LGPL-3.0 | https://github.com/EasyTier/EasyTier |
-| Gamepad Remapper | Mathias-Boulay | LGPL-3.0 | https://github.com/Mathias-Boulay/android_gamepad_remapper |
-| Glide | Google Inc. | Apache-2.0 | https://github.com/bumptech/glide |
-| Gson | Google Inc. | Apache-2.0 | https://github.com/google/gson |
-| jelf | fornwall | MIT | https://github.com/fornwall/jelf |
-| JNA (Java Native Access) | JNA contributors | Apache-2.0 / LGPL-2.1 | https://github.com/java-native-access/jna |
-| jsoup | Jonathan Hedley | MIT | https://github.com/jhy/jsoup |
-| junrar | junrar contributors | UnRAR freeware license | https://github.com/junrar/junrar |
-| Kotlin (kotlin-stdlib / kotlinx-coroutines / kotlinx-serialization) | JetBrains s.r.o. | Apache-2.0 | https://github.com/JetBrains/kotlin |
-| LWJGL 3 (official jars + Android source patches) | Lightweight Java Game Library Project | BSD-3-Clause | https://github.com/LWJGL/lwjgl3 |
-| lz4-java | Glavo | Apache-2.0 | https://github.com/Glavo/lz4-java |
-| Mesa 3D (OSMesa / Kopper-Zink) | The Mesa Authors | MIT | https://gitlab.freedesktop.org/mesa/mesa |
-| MobileGlues | MobileGL-Dev | LGPL-2.1 | https://github.com/MobileGL-Dev/MobileGlues |
-| NanoHTTPD | NanoHTTPD contributors | BSD-3-Clause | https://github.com/nanohttpd/nanohttpd |
-| NG-GL4ES (gl4es fork renderer) | BZLZHH / ShirosakiMio | MIT | https://github.com/ShirosakiMio/NG-GL4ES |
-| oboe | Google Inc. | Apache-2.0 | https://github.com/google/oboe |
-| OpenAL Soft | Chris Robinson | LGPL-2.1 | https://github.com/kcat/openal-soft |
-| OpenJDK (multi-arch runtimes, built and released by FCL-Team) | Oracle / OpenJDK contributors | GPL-2.0 + Classpath Exception | https://github.com/FCL-Team/Android-OpenJDK-Build |
-| OpenNBT | Steveice10 (GeyserMC) | MIT | https://github.com/GeyserMC/OpenNBT |
-| pffft (embedded in OpenAL Soft) | Julien Pommier | All rights reserved (ARR) | https://bitbucket.org/jpommier/pffft/src/master/ |
-| SDL3 / SDL2 | Sam Lantinga | Zlib | https://github.com/libsdl-org/SDL |
-| SimpleFPEWrapper | MobileGL-Dev | LGPL-3.0 | https://github.com/MobileGL-Dev/SimpleFPEWrapper |
-| SPIRV-Cross (SPIR-V reflection/translation, natives aar) | Khronos Group | Apache-2.0 | https://github.com/KhronosGroup/SPIRV-Cross |
-| Terracotta (JNI wrapper of the multiplayer module) | burningtnt | AGPL-3.0 | https://github.com/burningtnt/Terracotta |
-| TouchController (touch controller proxy-client-android) | fifthlight | LGPL-3.0 | https://github.com/TouchController/TouchController |
-| tomlj | tomlj contributors | Apache-2.0 | https://github.com/tomlj/tomlj |
-| virglrenderer | The Virgl Project | MIT | https://gitlab.freedesktop.org/virgl/virglrenderer |
-| XZ for Java | Lasse Collin | 0BSD | https://tukaani.org/xz/java.html |
-| ZipFileSystem (port of OpenJDK zipfs) | OpenJDK contributors | GPL-2.0 + Classpath Exception | https://github.com/openjdk/jdk |
+- [FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher): upstream project
+- [HMCL](https://github.com/HMCL-dev/HMCL), [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android): core features and launch backend
+- [MobileGlues](https://github.com/MobileGL-Dev/MobileGlues), [MobileGL](https://github.com/MobileGL-Dev/MobileGL), [NG-GL4ES](https://github.com/ShirosakiMio/NG-GL4ES): renderers
+- For the full dependency and thanks list, see the upstream [README](https://github.com/FCL-Team/FoldCraftLauncher#readme)
