@@ -17,6 +17,7 @@
  */
 package com.tungsten.fclcore.download.forge;
 
+import com.tungsten.fclcore.task.Schedulers;
 import static com.tungsten.fclcore.util.Logging.LOG;
 import static com.tungsten.fclcore.util.gson.JsonUtils.fromNonNullJson;
 
@@ -82,6 +83,8 @@ public class ForgeNewInstallTask extends Task<Version> {
             this.vars = vars;
             this.step = step;
             setSignificance(TaskSignificance.MODERATE);
+            // 安装器处理器要等待 :jvm 子进程退出（runBlocking 阻塞调用），必须离开公共池
+            setExecutor(Schedulers.io());
         }
 
         @Override
@@ -275,6 +278,7 @@ public class ForgeNewInstallTask extends Task<Version> {
         this.selfVersion = selfVersion;
 
         setSignificance(TaskSignificance.MAJOR);
+        setExecutor(Schedulers.io());
     }
 
     private static String replaceTokens(Map<String, String> tokens, String value) {

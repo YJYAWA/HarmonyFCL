@@ -20,6 +20,12 @@ public class FCLApp extends Application implements Application.ActivityLifecycle
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
+        // 鸿蒙（卓易通容器）里 sched_getaffinity 可能只暴露 1 个核，ForkJoinPool.commonPool() 的并行度
+        // 会退化成 1：任务框架里任何一个阻塞任务（下载、安装器等待）都会把所有异步续体饿死，表现为
+        // 安装/解压/更新在任意位置永久卡死。这里显式把并行度抬到至少 8（未显式设置过时）。
+        if (System.getProperty("java.util.concurrent.ForkJoinPool.common.parallelism") == null) {
+            System.setProperty("java.util.concurrent.ForkJoinPool.common.parallelism", "8");
+        }
         // 在 attachBaseContext 赋值，早于任何 Activity/ContentProvider，保证全局可用
         instance = this;
     }

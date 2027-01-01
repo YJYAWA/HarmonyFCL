@@ -1,5 +1,6 @@
 package com.tungsten.fclcore.download
 
+import android.app.Application
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,6 +10,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.Build
 import android.os.Process
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -31,11 +33,18 @@ class ProcessService : Service() {
     /** 当前运行的会话 ID，决定退出码与启动标记的文件名 */
     private var session: String = ""
 
+    /**
+     * 是否真的运行在独立的 :jvm 进程里。卓易通等容器可能忽略 android:process、把本服务并进主进程：
+     * 此时绝不能 killProcess(myPid())（会把整个启动器连同 UI 杀掉），改用 stopSelf。
+     */
+    private var dedicatedProcess: Boolean = true
+
     override fun onBind(intent: Intent?): IBinder? {
         return null
     }
 
     override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
+        dedicatedProcess = isDedicatedProcess()
         createNotificationChannel()
         startForeground(1, buildNotification())
         FCLPath.loadPaths(this)
@@ -90,6 +99,30 @@ class ProcessService : Service() {
     @Volatile
     private var exitCodeWritten = false
 
+    private fun isDedicatedProcess(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return true
+        val name = try {
+            Application.getProcessName()
+        } catch (e: Throwable) {
+            null
+        }
+        return name == null || name.endsWith(":jvm")
+    }
+
+    /** 结束安装器服务：独立 :jvm 进程直接自杀以尽快回收；被合并进主进程时只停服务，不能杀主进程 */
+    private fun finishService() {
+        try {
+            stopForeground(true)
+        } catch (e: Throwable) {
+            // ignore
+        }
+        if (dedicatedProcess) {
+            Process.killProcess(Process.myPid())
+        } else {
+            stopSelf()
+        }
+    }
+
     fun startProcess(config: FCLConfig) {
         // launchAPIInstaller 抛出即进程内异常：不能任其顶出 onStartCommand 崩掉 :jvm，
         // 否则连续两次安装尝试就会被 AMS 标记 bad process，后续启动直接被拒绝
@@ -98,7 +131,7 @@ class ProcessService : Service() {
         } catch (e: Throwable) {
             Logging.LOG.log(Level.WARNING, "Installer JVM failed to launch", e)
             writeExitCode(-1)
-            Process.killProcess(Process.myPid())
+            finishService()
             return
         }
         val callback: FCLBridgeCallback = object : FCLBridgeCallback {
@@ -125,11 +158,16 @@ class ProcessService : Service() {
             override fun onExit(code: Int) {
                 exitCodeWritten = true
                 writeExitCode(code)
-                // 写完退出码后立即自杀：进程必须马上回收，否则下一个 startForegroundService
-                // 会被系统分发给本进程里存活的 service 实例（而非新建进程），
-                // 延迟自杀还会误杀复用后的新任务。
+                // 独立 :jvm 进程：写完退出码后立即自杀，进程必须马上回收，否则下一个 startForegroundService
+                // 会被系统分发给本进程里存活的 service 实例（而非新建进程），延迟自杀还会误杀复用后的新任务。
                 // 不能调 stopSelf()：其 stop 请求可能与主进程的下一个 start 请求在系统侧乱序。
-                Process.killProcess(Process.myPid())
+                // 若容器把服务并进了主进程，则只能停服务，绝不能杀主进程。
+                if (dedicatedProcess) {
+                    Process.killProcess(Process.myPid())
+                } else {
+                    stopForeground(true)
+                    stopSelf()
+                }
             }
         }
         val handler = Handler(Looper.getMainLooper())
@@ -139,7 +177,7 @@ class ProcessService : Service() {
             } catch (e: Throwable) {
                 Logging.LOG.log(Level.WARNING, "Installer JVM failed to start", e)
                 writeExitCode(-1)
-                Process.killProcess(Process.myPid())
+                finishService()
                 return@postDelayed
             }
             // 安装器 JVM 在 bridge 的 launch 线程上运行；该线程结束而退出码尚未写入时，
@@ -153,8 +191,8 @@ class ProcessService : Service() {
                 if (!exitCodeWritten) {
                     Logging.LOG.warning("Installer JVM terminated unexpectedly, writing exit code -1")
                     writeExitCode(-1)
-                    // 随后自杀，避免 :jvm 残留被下一个 startForegroundService 复用
-                    Process.killProcess(Process.myPid())
+                    // 随后结束服务（独立进程直接自杀），避免 :jvm 残留被下一个 startForegroundService 复用
+                    finishService()
                 }
             }
         }
@@ -177,7 +215,9 @@ class ProcessService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
-        Process.killProcess(Process.myPid())
+        if (dedicatedProcess) {
+            Process.killProcess(Process.myPid())
+        }
     }
 
     private fun createNotificationChannel() {

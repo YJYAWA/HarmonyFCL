@@ -17,6 +17,7 @@
  */
 package com.tungsten.fclcore.download.neoforge;
 
+import com.tungsten.fclcore.task.Schedulers;
 import static com.tungsten.fclcore.util.Logging.LOG;
 import static com.tungsten.fclcore.util.gson.JsonUtils.fromNonNullJson;
 
@@ -83,6 +84,7 @@ public class NeoForgeOldInstallTask extends Task<Version> {
             this.vars = vars;
             this.step = step;
             setSignificance(TaskSignificance.MODERATE);
+            setExecutor(Schedulers.io());
         }
 
         @Override

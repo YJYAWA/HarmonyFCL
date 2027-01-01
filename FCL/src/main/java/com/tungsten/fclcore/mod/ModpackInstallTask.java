@@ -17,6 +17,7 @@
  */
 package com.tungsten.fclcore.mod;
 
+import com.tungsten.fclcore.task.Schedulers;
 import com.tungsten.fclcore.task.Task;
 import com.tungsten.fclcore.util.DigestUtils;
 import com.tungsten.fclcore.util.io.FileUtils;
@@ -58,6 +59,8 @@ public class ModpackInstallTask<T> extends Task<Void> {
             overrides = Collections.emptyList();
         else
             overrides = oldConfiguration.getOverrides();
+        // 解压是重磁盘 IO：放到 IO 线程池，避免占住 ForkJoinPool 公共池（容器里并行度可能只有 1）
+        setExecutor(Schedulers.io());
     }
 
     @Override
@@ -80,6 +83,7 @@ public class ModpackInstallTask<T> extends Task<Void> {
                     .setTerminateIfSubDirectoryNotExists()
                     .setReplaceExistentFile(true)
                     .setEncoding(charset)
+                    .setCancelled(this::isCancelled)
                     .setProgressCallback((done, total, entryPath) -> {
                         updateMessage(entryPath);
                         updateProgress((finishedDirectories + 1.0 * done / total) / subDirectoryCount);

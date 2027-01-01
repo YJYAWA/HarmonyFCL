@@ -17,6 +17,7 @@
  */
 package com.tungsten.fclcore.download.game;
 
+import com.tungsten.fclcore.task.Schedulers;
 import static com.tungsten.fclcore.util.Logging.LOG;
 
 import com.tungsten.fclcore.download.AbstractDependencyManager;
@@ -62,6 +63,7 @@ public class LibraryDownloadTask extends Task<Void> {
         this.originalLibrary = library;
 
         setSignificance(TaskSignificance.MODERATE);
+        setExecutor(Schedulers.io());
 
         if (library.is("net.minecraftforge", "forge"))
             library = library.setClassifier("universal");

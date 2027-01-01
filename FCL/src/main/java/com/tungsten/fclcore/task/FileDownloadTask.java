@@ -170,6 +170,8 @@ public class FileDownloadTask extends FetchTask<Void> {
         this.integrityCheck = integrityCheck;
 
         setName(file.getName());
+        // 网络读写是阻塞调用：不要占住 ForkJoinPool 公共池（容器里并行度可能只有 1）
+        setExecutor(Schedulers.io());
     }
 
     public File getFile() {

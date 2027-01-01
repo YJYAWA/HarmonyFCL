@@ -19,10 +19,14 @@ package com.tungsten.fclcore.util.io;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.concurrent.CancellationException;
+import java.util.function.BooleanSupplier;
 
 public final class Unzipper {
     private final Path zipFile, dest;
@@ -32,6 +36,7 @@ public final class Unzipper {
     private FileFilter filter = null;
     private Charset encoding = StandardCharsets.UTF_8;
     private ProgressCallback progressCallback = null;
+    private BooleanSupplier cancelled = null;
 
     /**
      * Decompress the given zip file to a directory.
@@ -98,6 +103,12 @@ public final class Unzipper {
         return this;
     }
 
+    /** 取消供应商：返回 true 时立即中断解压（抛出 CancellationException） */
+    public Unzipper setCancelled(BooleanSupplier cancelled) {
+        this.cancelled = cancelled;
+        return this;
+    }
+
     public Unzipper setTerminateIfSubDirectoryNotExists() {
         this.terminateIfSubDirectoryNotExists = true;
         return this;
@@ -128,13 +139,9 @@ public final class Unzipper {
                                                  BasicFileAttributes attrs) throws IOException {
                     String relativePath = root.relativize(file).toString();
                     Path destFile = dest.resolve(relativePath);
+                    checkCancelled();
                     if (filter == null || filter.accept(file, false, destFile, relativePath)) {
-                        try {
-                            Files.copy(file, destFile, replaceExistentFile ? new CopyOption[]{StandardCopyOption.REPLACE_EXISTING} : new CopyOption[]{});
-                        } catch (FileAlreadyExistsException e) {
-                            if (replaceExistentFile)
-                                throw e;
-                        }
+                        copyEntry(file, destFile);
                     }
                     if (progressCallback != null && total > 0)
                         progressCallback.onUpdate(++done[0], total, relativePath);
@@ -144,6 +151,7 @@ public final class Unzipper {
                 @Override
                 public FileVisitResult preVisitDirectory(Path dir,
                                                          BasicFileAttributes attrs) throws IOException {
+                    checkCancelled();
                     String relativePath = root.relativize(dir).toString();
                     Path dirToCreate = dest.resolve(relativePath);
                     if (filter != null && !filter.accept(dir, true, dirToCreate, relativePath))
@@ -152,6 +160,36 @@ public final class Unzipper {
                     return FileVisitResult.CONTINUE;
                 }
             });
+        }
+    }
+
+    private void checkCancelled() {
+        if (cancelled != null && cancelled.getAsBoolean())
+            throw new CancellationException("Cancelled by user");
+    }
+
+    /**
+     * 逐块拷贝 zip 条目到目标文件：可按块响应取消，且连续大量 0 字节读时直接报错，
+     * 避免底层条目流异常时 while ((n = read()) != -1) 死循环把解压永久挂住。
+     */
+    private void copyEntry(Path file, Path destFile) throws IOException {
+        if (!replaceExistentFile && Files.exists(destFile))
+            return;
+        try (InputStream in = Files.newInputStream(file);
+             OutputStream out = Files.newOutputStream(destFile, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+            byte[] buffer = new byte[8192];
+            int zeroReads = 0;
+            int n;
+            while ((n = in.read(buffer)) != -1) {
+                checkCancelled();
+                if (n == 0) {
+                    if (++zeroReads > 1024)
+                        throw new IOException("Stuck while reading zip entry: " + file);
+                    continue;
+                }
+                zeroReads = 0;
+                out.write(buffer, 0, n);
+            }
         }
     }
 

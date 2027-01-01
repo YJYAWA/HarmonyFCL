@@ -17,6 +17,8 @@
  */
 package com.tungsten.fclcore.mod;
 
+import java.util.concurrent.CancellationException;
+import com.tungsten.fclcore.task.Schedulers;
 import com.tungsten.fclcore.task.Task;
 import com.tungsten.fclcore.util.DigestUtils;
 import com.tungsten.fclcore.util.gson.JsonUtils;
@@ -52,6 +54,7 @@ public final class MinecraftInstanceTask<T> extends Task<ModpackConfiguration<T>
         this.type = modpackProvider.getName();
         this.name = name;
         this.version = version;
+        setExecutor(Schedulers.io());
     }
 
     @Override
@@ -76,6 +79,8 @@ public final class MinecraftInstanceTask<T> extends Task<ModpackConfiguration<T>
                 Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
                     @Override
                     public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                        if (isCancelled())
+                            throw new CancellationException("Cancelled by user");
                         String relativePath = root.relativize(file).normalize().toString().replace(File.separatorChar, '/');
                         updateMessage(relativePath);
                         updateProgress(++done[0], total);

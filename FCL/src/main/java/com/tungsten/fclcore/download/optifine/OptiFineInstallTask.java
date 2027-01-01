@@ -17,6 +17,7 @@
  */
 package com.tungsten.fclcore.download.optifine;
 
+import com.tungsten.fclcore.task.Schedulers;
 import static com.tungsten.fclcore.util.Lang.getOrDefault;
 
 import com.tungsten.fcl.FCLApp;
@@ -85,6 +86,7 @@ public final class OptiFineInstallTask extends Task<Version> {
         this.version = version;
         this.remote = remoteVersion;
         this.installer = installer;
+        setExecutor(Schedulers.io());
 
         String mavenVersion = remote.getGameVersion() + "_" + remote.getSelfVersion();
 

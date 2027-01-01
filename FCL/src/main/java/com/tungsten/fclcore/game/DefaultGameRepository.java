@@ -235,31 +235,42 @@ public class DefaultGameRepository implements GameRepository {
     }
 
     public boolean removeVersionFromDisk(String id) {
-        if (!versions.containsKey(id))
-            return FileUtils.deleteDirectoryQuietly(getVersionRoot(id));
         File file = getVersionRoot(id);
+        if (!versions.containsKey(id)) {
+            if (!file.exists())
+                return true;
+            boolean deleted = FileUtils.deleteDirectoryQuietly(file);
+            if (!deleted)
+                LOG.warning("Unable to remove version folder: " + file);
+            return deleted;
+        }
         if (!file.exists())
             return true;
-        // test if no file in this version directory is occupied.
+        // 优先改名到 _removed 再删（避免删到一半又被扫描识别为版本）；改名失败（例如上次残留的
+        // 同名 _removed 目录还在、或目录/文件被占用）时清理残留重试，仍不行则退化为原地删除
         File removedFile = new File(file.getAbsoluteFile().getParentFile(), file.getName() + "_removed");
-        if (!file.renameTo(removedFile))
-            return false;
+        if (removedFile.exists())
+            FileUtils.deleteDirectoryQuietly(removedFile);
+        boolean renamed = file.renameTo(removedFile);
+        File target = renamed ? removedFile : file;
 
         try {
             versions.remove(id);
             modManagers.remove(id);
 
             // remove json files first to ensure FCL will not recognize this folder as a valid version.
-            List<File> jsons = FileUtils.listFilesByExtension(removedFile, "json");
+            List<File> jsons = FileUtils.listFilesByExtension(target, "json");
             jsons.forEach(f -> {
                 if (!f.delete())
                     LOG.warning("Unable to delete file " + f);
             });
             // remove the version from version list regardless of whether the directory was removed successfully or not.
             try {
-                FileUtils.deleteDirectory(removedFile);
+                FileUtils.deleteDirectory(target);
             } catch (IOException e) {
-                LOG.log(Level.WARNING, "Unable to remove version folder: " + file, e);
+                LOG.log(Level.WARNING, "Unable to remove version folder: " + target, e);
+                if (!renamed)
+                    return false;
             }
             return true;
         } finally {
@@ -278,6 +289,13 @@ public class DefaultGameRepository implements GameRepository {
         SimpleVersionProvider provider = new SimpleVersionProvider();
 
         File[] files = new File(getBaseDirectory(), "versions").listFiles();
+        // 清理历史删除失败残留的 <id>_removed 目录，避免残留文件长期占空间或阻塞之后改名删除
+        if (files != null) {
+            for (File dir : files) {
+                if (dir.isDirectory() && dir.getName().endsWith("_removed"))
+                    FileUtils.deleteDirectoryQuietly(dir);
+            }
+        }
         if (files != null)
             Arrays.stream(files).parallel().filter(File::isDirectory).flatMap(dir -> {
                 String id = dir.getName();

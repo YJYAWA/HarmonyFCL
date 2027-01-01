@@ -8,8 +8,11 @@ import com.tungsten.fcl.R
 import com.tungsten.fclauncher.utils.FCLPath
 import com.tungsten.fclcore.util.Logging
 import com.tungsten.fclcore.util.io.FileUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -41,6 +44,9 @@ object InstallerProcessRunner {
 
     /** 等待 :jvm 服务启动标记出现的上限 */
     private const val SERVICE_START_TIMEOUT_MS = 15 * 1000L
+
+    /** 单次 startForegroundService 调用的上限：卓易通/鸿蒙容器里该 binder 调用可能永远不返回 */
+    private const val SERVICE_START_CALL_TIMEOUT_MS = 8 * 1000L
 
     /** 退出码与日志的轮询间隔 */
     private const val POLL_INTERVAL_MS = 500L
@@ -138,7 +144,7 @@ object InstallerProcessRunner {
                 try {
                     return runOnceSuspending(
                         context, activityManager, exitCodeFile, startedFile, logFile,
-                        sessionId, command, java, isCancelled, onLog, onTick
+                        sessionId, withJvmCompatFlags(command, java), java, isCancelled, onLog, onTick
                     )
                 } catch (e: ProcessTimeoutException) {
                     lastError = e
@@ -149,6 +155,16 @@ object InstallerProcessRunner {
             exitCodeFile.delete()
             startedFile.delete()
         }
+    }
+
+    /**
+     * 给安装器 JVM 补容器兼容参数（插在 -cp 之前）。鸿蒙（卓易通容器）/麒麟 SoC 上 JDK 17+ 的 SVE
+     * 向量化会异常（与游戏侧默认参数一致，需要禁用）；Java 8 不认识该参数，加了会直接退出，所以只在 17+ 加。
+     */
+    private fun withJvmCompatFlags(command: Array<String>, java: Int): Array<String> {
+        if (java < 17) return command
+        val flags = arrayOf("-XX:+UnlockExperimentalVMOptions", "-XX:UseSVE=0")
+        return flags + command
     }
 
     /** 单次尝试：清理遗留文件、启动服务并以挂起轮询等待退出码 */
@@ -318,7 +334,16 @@ object InstallerProcessRunner {
                     .putExtra("command", command)
                     .putExtra("java", java)
                     .putExtra(EXTRA_SESSION, sessionId)
-                context.startForegroundService(intent)
+                // 容器的 binder 调用可能永远不返回：放 IO 线程并限时，超时直接按启动失败上报
+                val started = withTimeoutOrNull(SERVICE_START_CALL_TIMEOUT_MS) {
+                    withContext(Dispatchers.IO) {
+                        context.startForegroundService(intent)
+                    }
+                    true
+                }
+                if (started == null) {
+                    throw IOException(context.getString(R.string.installer_process_failed_to_start))
+                }
                 return
             } catch (e: Throwable) {
                 // :jvm 被系统标记 bad 后几分钟内都会拒绝拉起，短暂重试必然失败，
