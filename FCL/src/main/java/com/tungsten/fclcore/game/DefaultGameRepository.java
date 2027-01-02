@@ -80,19 +80,22 @@ public class DefaultGameRepository implements GameRepository {
 
     @Override
     public Version getVersion(String id) {
-        if (!hasVersion(id))
-            throw new VersionNotFoundException("Version '" + id + "' does not exist in " + versions.keySet() + ".");
-        return versions.get(id);
+        Map<String, Version> loaded = versions;
+        if (id == null || loaded == null || !loaded.containsKey(id))
+            throw new VersionNotFoundException("Version '" + id + "' does not exist in " + (loaded == null ? "[]" : loaded.keySet()) + ".");
+        return loaded.get(id);
     }
 
     @Override
     public int getVersionCount() {
-        return versions.size();
+        Map<String, Version> loaded = versions;
+        return loaded == null ? 0 : loaded.size();
     }
 
     @Override
     public Collection<Version> getVersions() {
-        return versions.values();
+        Map<String, Version> loaded = versions;
+        return loaded == null ? Collections.emptyList() : loaded.values();
     }
 
     @Override
@@ -236,7 +239,8 @@ public class DefaultGameRepository implements GameRepository {
 
     public boolean removeVersionFromDisk(String id) {
         File file = getVersionRoot(id);
-        if (!versions.containsKey(id)) {
+        Map<String, Version> loaded = versions;
+        if (loaded == null || !loaded.containsKey(id)) {
             if (!file.exists())
                 return true;
             boolean deleted = FileUtils.deleteDirectoryQuietly(file);

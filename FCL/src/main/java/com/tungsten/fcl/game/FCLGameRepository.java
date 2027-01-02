@@ -510,7 +510,9 @@ public class FCLGameRepository extends DefaultGameRepository {
      * Returns true if the given version id conflicts with an existing version.
      */
     public boolean versionIdConflicts(String id) {
-        return versions.containsKey(id);
+        // 版本仓库还在后台加载时 versions 可能为 null（例如刚进下载页就点安装），不能直接解引用
+        Map<String, Version> loaded = versions;
+        return loaded != null && loaded.containsKey(id);
     }
 
     public static long getAllocatedMemory(long minimum, long available, boolean auto) {
