@@ -320,6 +320,10 @@ public class ModListPage extends FCLPage implements ManageUI.VersionLoadable, Vi
         cancelSearch();
 
         FCLGameRepository repository = profile.getRepository();
+        if (!repository.isLoaded() || !repository.hasVersion(versionId)) {
+            // 版本仓库尚未加载完，或该版本已被删除（例如切换/清理后的旧选中项）：先不解析，等下次刷新
+            return;
+        }
         Version resolved = repository.getResolvedPreservingPatchesVersion(versionId);
         LibraryAnalyzer libraryAnalyzer = LibraryAnalyzer.analyze(resolved, repository.getGameVersion(resolved).orElse(null));
         setModded(libraryAnalyzer.hasModLoader());

@@ -293,11 +293,20 @@ public class DefaultGameRepository implements GameRepository {
         SimpleVersionProvider provider = new SimpleVersionProvider();
 
         File[] files = new File(getBaseDirectory(), "versions").listFiles();
-        // 清理历史删除失败残留的 <id>_removed 目录，避免残留文件长期占空间或阻塞之后改名删除
+        // 清理历史删除失败残留的 <id>_removed 目录：放后台线程做，避免大目录拖慢版本列表加载
         if (files != null) {
+            List<File> leftovers = new ArrayList<>();
             for (File dir : files) {
                 if (dir.isDirectory() && dir.getName().endsWith("_removed"))
-                    FileUtils.deleteDirectoryQuietly(dir);
+                    leftovers.add(dir);
+            }
+            if (!leftovers.isEmpty()) {
+                Thread cleanup = new Thread(() -> {
+                    for (File dir : leftovers)
+                        FileUtils.deleteDirectoryQuietly(dir);
+                }, "version-cleanup");
+                cleanup.setDaemon(true);
+                cleanup.start();
             }
         }
         if (files != null)

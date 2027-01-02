@@ -101,9 +101,8 @@ public final class DownloadProviders {
         DownloadSource normalized = source != null ? source : DownloadSource.DEFAULT;
         switch (normalized) {
             case DEFAULT:
-                return RegionUtils.isChinaMainlandMachine()
-                        ? List.of(BMCLAPI_PROVIDER, MOJANG_PROVIDER)
-                        : List.of(MOJANG_PROVIDER, BMCLAPI_PROVIDER);
+                // 统一优先走 BMCLAPI 镜像（本 fork 面向鸿蒙/国内环境，官方源作为后备候选）
+                return List.of(BMCLAPI_PROVIDER, MOJANG_PROVIDER);
             case OFFICIAL:
                 return List.of(MOJANG_PROVIDER);
             case MIRROR:

@@ -51,9 +51,18 @@ public class Versions {
         if (profile.getRepository().isLoaded()) {
             ModpackSelectionPage page = new ModpackSelectionPage(context, FCLPage.PAGE_ID_TEMP, profile, null);
             UIManager.getInstance().getDownloadUI().showTempPage(page);
-        } else {
-            Toast.makeText(context, R.string.version_loading, Toast.LENGTH_SHORT).show();
+            return;
         }
+        // 版本仓库还在后台加载：等这次刷新结束再进入安装页，不要只弹一句提示把人挡在外面
+        profile.getRepository().refreshVersionsAsync()
+                .whenComplete(Schedulers.androidUIThread(), exception -> {
+                    if (profile.getRepository().isLoaded()) {
+                        ModpackSelectionPage page = new ModpackSelectionPage(context, FCLPage.PAGE_ID_TEMP, profile, null);
+                        UIManager.getInstance().getDownloadUI().showTempPage(page);
+                    } else {
+                        Toast.makeText(context, R.string.version_loading, Toast.LENGTH_SHORT).show();
+                    }
+                }).start();
     }
 
     public static void downloadModpackImpl(Context context, Profile profile, RemoteMod.Version file) {
