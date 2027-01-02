@@ -1,5 +1,143 @@
 # Changelog
 
+## [1.3.5.6] - 2027-01-01
+
+### 中文
+
+#### ⚡ 优化
+
+1. **HTTP 缓存支持 Last-Modified 条件请求与有效期 (#2120)**：`CacheRepository` 此前只在响应带 `ETag` 时建立缓存。现在 `cacheData` 合并解析多值 `Cache-Control`（`no-store` 直接不缓存、`no-cache` 跳过有效期、`max-age` 计算过期时间）与 `Expires`；仅有 `Last-Modified` 或仅有 `max-age` 时也会缓存，`ETagItem` 新增 `expires` 字段持久化过期时间。`getCachedRemoteFile(URL, boolean checkExpires)` 在调用方要求时对过期条目抛出 `CacheExpiredException`；`injectConnection` 在无 ETag 时补 `If-Modified-Since` 头，继续优先 ETag。`FetchTask` 在发起请求前先尝试未过期缓存，命中直接返回；304 返回后缓存文件不可读时删除索引条目、关闭 ETag 条件并重连重下。`removeRemoteEntry` 改为写锁并在删除后立即持久化索引；`saveETagIndex` 通过索引文件修改时间判断磁盘上是否有其他实例写入的新条目，先合并再写回；更新条目时仅在哈希变化时删除旧缓存文件。
+
+2. **减少模组信息请求流量 (#2119)**：`HttpRequest` 文本响应新增 `createTextConnection()`，未显式指定 `Accept-Encoding` 时默认请求 gzip；`NetworkUtils.isGzipEncoded` 兼容大小写与 `x-gzip`。Modrinth 仓库 `getRemoteVersionsById(id, gameVersion)` 在请求中带 `game_versions` 与 `include_changelog=false`，并按「项目 id + 游戏版本」缓存；CurseForge 仓库新增按游戏版本与加载器过滤的 `getRemoteVersionsById(id, gameVersion, loader)` 及 `FileListQuery`，分类请求补充 `classId`。`ModCheckUpdatesTask` 改为每个模组一个任务，先用 `getRemoteVersionsByLocalFiles` 按 50 个一批批量匹配 CurseForge 指纹（命中结果与确定未命中永久缓存），再复用同一 `FileListQuery` 的版本列表；`pickLatest` 从 CurseForge 与 Modrinth 结果中取发布日期较新者。`RemoteModCache` 新增 `getCached` / `putCached`，供只读缓存与负缓存使用。
+
+#### 🐛 修复
+
+1. **一键下载前置按目标实例加载器选择文件 (#2129 #2132)**：`ModDependenciesResolver.resolve` 新增 `targetLoaders` 参数，`DownloadPage.targetLoaders` 通过 `LibraryAnalyzer.analyze(...).getModLoaders()` 取得目标实例实际安装的加载器（版本未知或解析失败返回空集合，退回所选模组版本自身标注）。通用包为其他加载器声明的前置会被静默跳过而不记为失败；`findLatestCompatible` 在游戏版本匹配但无加载器交集时仅接受无加载器标注的文件作为备选，项目完全没有目标加载器文件时视为无关加载器而跳过。Quilt 实例兼容 Fabric 模组、Cleanroom 实例兼容 Forge 模组。
+
+2. **非中文界面不显示模组中文翻译前缀**：`ModListPage.ModInfoObject` 在构造时用 `LocaleUtils.isChinese(context)` 记录界面语言，`getDisplayName()` 仅在中文界面且 `projectInfo.mainName()` 含中文时拼接 `[中文名]远端标题` 前缀。
+
+#### 🔧 其他
+
+1. **印尼语翻译更新**：`values-in/strings.xml` 同步 Weblate 更新，补充崩溃原因相关条目（`game_crash_reason_*`、`game_crash_title` 等）并调整 `action_refresh` 等术语。
+
+### English
+
+#### ⚡ Improvements
+
+1. **HTTP cache support for Last-Modified conditional requests and expiration (#2120)**: `CacheRepository` previously created cache entries only when the response carried an `ETag`. `cacheData` now merges and parses multi-value `Cache-Control` (`no-store` skips caching entirely, `no-cache` skips expiration, `max-age` computes the expiration time) and `Expires`; entries are also cached when only `Last-Modified` or only `max-age` is present, and `ETagItem` gains an `expires` field that persists the expiration time. `getCachedRemoteFile(URL, boolean checkExpires)` throws `CacheExpiredException` for expired entries when the caller asks for it; `injectConnection` sends `If-Modified-Since` when there is no ETag, still preferring ETag. `FetchTask` first tries the unexpired cache before sending a request and returns immediately on a hit; if a cached file is unreadable after a 304, it removes the index entry, disables the ETag condition and reconnects to redownload. `removeRemoteEntry` now uses the write lock and saves the index immediately after removal; `saveETagIndex` checks the index file's modification time to detect new entries written by other instances and merges them before writing back; when updating an entry, the old cache file is deleted only if the hash changed.
+
+2. **Less network traffic for mod information requests (#2119)**: `HttpRequest` text responses now use the new `createTextConnection()`, requesting gzip by default unless `Accept-Encoding` is explicitly set; `NetworkUtils.isGzipEncoded` accepts case differences and `x-gzip`. Modrinth's `getRemoteVersionsById(id, gameVersion)` adds `game_versions` and `include_changelog=false` to the request and caches by project id plus game version; the CurseForge repository adds `getRemoteVersionsById(id, gameVersion, loader)` filtered by game version and loader plus `FileListQuery`, and category requests now include `classId`. `ModCheckUpdatesTask` now creates one task per mod, first batch-matches CurseForge fingerprints 50 at a time via `getRemoteVersionsByLocalFiles` (hits and definite misses are cached permanently), then reuses the version list of the same `FileListQuery`; `pickLatest` takes the newer release date from the CurseForge and Modrinth results. `RemoteModCache` gains `getCached` / `putCached` for read-only cache lookups and negative caching.
+
+#### 🐛 Bug Fixes
+
+1. **One-click dependency downloads select files by the target instance's loaders (#2129 #2132)**: `ModDependenciesResolver.resolve` gains a `targetLoaders` parameter, and `DownloadPage.targetLoaders` obtains the loaders actually installed in the target instance via `LibraryAnalyzer.analyze(...).getModLoaders()` (an empty set when the version is unknown or analysis fails, falling back to the selected mod version's own metadata). Dependencies declared by a universal package only for other loaders are skipped silently instead of being reported as failures; `findLatestCompatible` accepts unannotated files as a fallback when game versions match but loaders do not intersect, and treats a project with no files for the target loader at all as unrelated to the instance and skips it. Quilt instances can use Fabric mods and Cleanroom instances can use Forge mods.
+
+2. **No Chinese translation prefix for mods in non-Chinese interfaces**: `ModListPage.ModInfoObject` records the interface language with `LocaleUtils.isChinese(context)` at construction, and `getDisplayName()` only prepends the `[Chinese name]remote title` prefix in Chinese interfaces when `projectInfo.mainName()` contains Chinese.
+
+#### 🔧 Other
+
+1. **Indonesian translation update**: `values-in/strings.xml` synced from Weblate, adding crash-reason strings (`game_crash_reason_*`, `game_crash_title`, etc.) and adjusting terminology such as `action_refresh`.
+
+## [1.3.5.5] - 2026-12-27
+
+### 中文
+
+#### ✨ 新功能
+
+1. **模组列表搜索支持显示名、翻译名与远端标题 (#2121)**：`ModListPage` 的搜索过滤从「文件名 || 远端标题」改为 `ModInfoObject.getSearchableNames()`，参与匹配的名称包括文件名、本地名称（`title`）、当前显示名、远端标题，以及 `projectInfo` 的 `mainName()` / `subName()` / `abbrName()` / `displayName()`（空字符串过滤）。新增 `getDisplayName()` 统一显示名生成：远端信息未加载时为本地名称与版本，加载后为远端标题，若 `projectInfo.mainName()` 含中文则显示为 `[中文名]远端标题`，列表与搜索共用，此前 `applyRemoteMod` 中单独拼前缀的逻辑收敛到该方法。未解析远端信息的条目在输入搜索词时由 `LocalModListAdapter.startSearchQueries()` 在后台查询（`searchJobs` 与可见条目的 `jobs` 分开，`searchQueryLimiter = Semaphore(4)` 限制并发，延迟 200ms 发起），远端信息返回后在 `ModListPage.onRemoteModLoaded()` 中判断是否命中当前 `searchPredicate`，命中则按基础列表顺序增量插入搜索结果（`itemsProperty` 中前一个已显示条目之后），不整体刷新列表；`cancelSearchQueries()` 在清空搜索词、取消搜索或页面分离时取消查询，页面重新附着时按当前搜索条件恢复查询。查询逻辑抽成 `queryRemoteMod()` + `applyLookup()`，同一 `fileName` 在搜索查询与可见条目查询间由 `searchJobs` 去重，`applyLookup` 仅在 UI 线程写回条目且已由其他查询写入时跳过。
+
+2. **native 致命错误转发到游戏日志 (#2099)**：新增 `crash_log_hook.c`（`create_crash_log_hooks`），在 `exit_hook.c` 初始化时通过 bytehook 全局 hook `abort`、`__assert2`、`android_set_abort_message`，把 `[FCL-native]` 前缀的日志写入 stderr（已重定向到游戏日志管道）：`abort()` 附带调用点（`BYTEHOOK_RETURN_ADDRESS() - 1`），`__assert2` 输出 `文件:行号 函数: 表达式`，`android_set_abort_message` 输出消息。崩溃路径不能阻塞在管道上，也不应触碰 stdio 锁，`crash_log_write_raw()` 临时把 `STDERR_FILENO` 切为 `O_NONBLOCK`、写完恢复，管道已满或写入失败时丢弃剩余日志；消息用栈上 1024 字节缓冲 `vsnprintf` 格式化后直接 `write()`。`jre_launcher.c` 的 `abort_waiter_thread` 收到信号后先调用 `dump_abort_info()` 输出信号名、pid/tid 与 `/proc/self/maps` 中含 `.so` / `linker` 的映射（上限 300 行 / 32KB，截断时追加 `[FCL] maps truncated`），再走原有的 `nominal_exit`；`abort_signal_tid` 由 `abort_waiter_handler` 记录，读 pipe 失败或短读时按 `SIGABRT` 兜底；`sigaction` 结构体注册前 `memset` 清零并 `sigemptyset(sa_mask)`。`fcl_loader.c` 的 `logger_thread` 修复日志管道 EOF 时空转：写端全部关闭（`read` 返回 0）时关闭读端并退出，错误分支不再重复 close 已关闭的写端。`exit_hook.c` 的 exit hook 改走 `FCL_LOG` 并检查 stub 为 NULL，修正函数指针转换。ART 的 CHECK 走 `__android_log_assert` 变参，无法转发。
+
+#### 🐛 修复
+
+1. **下载页切换后分页状态与结果错乱 (#2122 #2124)**：旧实现只保留一个 `TaskExecutor executor`，新搜索会取消旧任务；且 `search()` 直接把发起时状态写进当前模式的 `searchState`，切模式后旧回调既把 loading 相位复位到错误模式，又用页面字段 `pageId` / `pageCount` 判断和回写，导致切回时结果、页码与 loading 状态错乱，甚至永久 loading。现 `DownloadSearchViewModel.State` 新增 `searchRequestId`，每次搜索自增并在回调里校验，过期回调直接丢弃；在途任务改为按页面 id 存放的 `Map<Integer, TaskExecutor> searchExecutors`，只取消本模式上一次请求，切换模式不打断其他模式的搜索，`getExecutor()` 返回当前 `pageId` 的任务；`search()` 在发起时对 `aggregate`、当前下载源、聚合/单源仓库、单源分类与 `selectedModLoader` 做快照，后台线程不再读取会被切换改写的页面字段（`searchAggregated` 与 `toSingleSourceCategory` 改为接收仓库或来源参数）。结果与失败态无论当前是否停留在该模式都写回发起时捕获的 `startState`（含 `result` / `pageCount` / `adapter`），仅在 `active` 时更新界面；`pageOffset` 回写 `startState.pageOffset`，`pageCount` 取 `outcome.totalPages()` 而非页面字段。`restoreSearchState` 恢复顺序改为失败态 → 在途（本页实例的任务仍在跑则 `setLoading(true)`，任务属于已销毁旧实例则重新搜索）→ 已有结果 → 重新搜索。另 `restoreResult()` 失败分支补 `setLoading(false)`，搜索失败后恢复筛选控件可用状态。
+
+2. **部分设备返回桌面崩溃**：`MainActivity` 在主界面按返回键时原本发送 `Intent(Intent.ACTION_MAIN)` + `Intent.CATEGORY_HOME` + `FLAG_ACTIVITY_NEW_TASK` 启动桌面，部分缺少 `DEVICE_POWER` 权限的设备会因此崩溃；现改为 `finishAffinity()` 后再 `exitProcess(0)`。
+
+#### 🔧 其他
+
+1. **印尼语翻译更新**：`values-in/strings.xml` 同步 Weblate 更新，新增 `game_crash_reason_mod_resolution_missing`、`menu_controls_style`、`modrinth_category_tweaks`、`settings_launcher_animation_speed`、`mods_check_updates_source`、`menu_settings_quick_input_button`、`install_installer_install_offline_extension`、`settings_fcl_renderer_desc` 等条目，并修正部分术语（如 `Otentikasi` → `Autentikasi`）。
+
+### English
+
+#### ✨ New Features
+
+1. **Mod list search supports display names, translated names and remote titles (#2121)**: `ModListPage`'s search filter changed from "file name || remote title" to `ModInfoObject.getSearchableNames()`, matching file name, local name (`title`), current display name, remote title, and `projectInfo`'s `mainName()` / `subName()` / `abbrName()` / `displayName()` (blank strings filtered out). The new `getDisplayName()` centralizes display-name generation: before remote info loads it is the local name and version, after loading it is the remote title, prefixed as `[Chinese name]remote title` when `projectInfo.mainName()` contains Chinese; both the list and search use it, replacing the prefix logic previously inlined in `applyRemoteMod`. For entries without remote info, `LocalModListAdapter.startSearchQueries()` queries in the background when a search term is entered (`searchJobs` kept separate from visible-row `jobs`, with `searchQueryLimiter = Semaphore(4)` capping concurrency and a 200ms delay before each request); once remote info arrives, `ModListPage.onRemoteModLoaded()` checks the current `searchPredicate` and, on a match, inserts the entry incrementally at the position following the previous displayed entry in `itemsProperty` instead of refreshing the whole list. `cancelSearchQueries()` cancels the queries when the search text is cleared, the search is cancelled, or the page detaches, and the page resumes them from the current search predicate when re-attached. Lookup was extracted into `queryRemoteMod()` + `applyLookup()`, with `searchJobs` deduplicating the same `fileName` between search and visible-row queries; `applyLookup` writes entries on the UI thread only and skips entries already filled by another query.
+
+2. **Native fatal errors forwarded to the game log (#2099)**: New `crash_log_hook.c` (`create_crash_log_hooks`) hooks `abort`, `__assert2` and `android_set_abort_message` globally through bytehook when `exit_hook.c` initializes, writing `[FCL-native]`-prefixed lines to stderr (already redirected to the game log pipe): `abort()` logs its caller (`BYTEHOOK_RETURN_ADDRESS() - 1`), `__assert2` prints `file:line function: expression`, and `android_set_abort_message` prints the message. Because the crash path must neither block on the pipe nor touch stdio locks, `crash_log_write_raw()` temporarily switches `STDERR_FILENO` to `O_NONBLOCK` and restores the flags afterwards, dropping the remaining bytes when the pipe is full or the write fails; messages are formatted with `vsnprintf` into a 1024-byte stack buffer and written with `write()`. In `jre_launcher.c`, `abort_waiter_thread` now calls `dump_abort_info()` on the received signal to print the signal name, pid/tid and the `.so` / `linker` mappings from `/proc/self/maps` (capped at 300 lines / 32KB, with `[FCL] maps truncated` appended when truncated) before the existing `nominal_exit`; `abort_signal_tid` is recorded by `abort_waiter_handler`, a failed or short pipe read falls back to `SIGABRT`, and each `sigaction` is zeroed with `memset` and `sigemptyset(sa_mask)` before registration. `logger_thread` in `fcl_loader.c` fixes a busy spin at log pipe EOF: when all write ends are closed (`read` returns 0) it closes the read end and exits, and the error branch no longer closes the already-closed write end again. The exit hook in `exit_hook.c` now logs through `FCL_LOG`, checks the stub for NULL and fixes the function pointer cast. ART's CHECK path goes through the variadic `__android_log_assert` and cannot be forwarded.
+
+#### 🐛 Bug Fixes
+
+1. **Download page pagination state and results getting mixed up after switching modes (#2122 #2124)**: The old implementation kept a single `TaskExecutor executor` that new searches cancelled, and `search()` wrote the initiating state directly into the current mode's `searchState`; after a mode switch the stale callback reset the loading phase on the wrong mode and read/wrote the page fields `pageId` / `pageCount`, corrupting results, page numbers and loading state on return, even leaving the page stuck in loading. `DownloadSearchViewModel.State` now carries `searchRequestId`, incremented per search and checked in the callback so stale callbacks are dropped. In-flight tasks are stored per page id in `Map<Integer, TaskExecutor> searchExecutors`, cancelling only the previous request of the same mode so switching modes does not interrupt other modes' searches; `getExecutor()` returns the task for the current `pageId`. `search()` snapshots `aggregate`, the current download source, the aggregate/single-source repositories, the single-source category and `selectedModLoader` at launch so background threads no longer read page fields mutated by switching (`searchAggregated` and `toSingleSourceCategory` now take repository/source parameters). Results and failures are always written back to the captured initiating `startState` (`result` / `pageCount` / `adapter`) whether or not the page is still on that mode, with UI updates only when `active`; `pageOffset` is restored from `startState.pageOffset` and `pageCount` comes from `outcome.totalPages()` rather than a page field. `restoreSearchState` now restores in the order failure -> in-flight (show loading if the task belongs to this page instance, re-search if it belongs to a destroyed old instance) -> cached result -> fresh search. `restoreResult()` also calls `setLoading(false)` in the failure branch so the filter controls become usable again after a failed search.
+
+2. **Crash when returning to the home screen on some devices**: The back key on `MainActivity`'s main page used to send `Intent(Intent.ACTION_MAIN)` + `Intent.CATEGORY_HOME` + `FLAG_ACTIVITY_NEW_TASK` to launch the home screen, which crashed on some devices lacking the `DEVICE_POWER` permission; it now calls `finishAffinity()` followed by `exitProcess(0)`.
+
+#### 🔧 Other
+
+1. **Indonesian translation update**: `values-in/strings.xml` synced from Weblate, adding `game_crash_reason_mod_resolution_missing`, `menu_controls_style`, `modrinth_category_tweaks`, `settings_launcher_animation_speed`, `mods_check_updates_source`, `menu_settings_quick_input_button`, `install_installer_install_offline_extension`, `settings_fcl_renderer_desc` and others, and correcting terminology (e.g. `Otentikasi` -> `Autentikasi`).
+
+## [1.3.5.4] - 2026-12-22
+
+### 中文
+
+#### ⚡ 优化
+
+1. **游戏内日志窗口改用 RecyclerView 重写 (#2115)**：旧实现 `LogWindow` 是 `ScrollView` 内嵌单个 `FCLTextView`，每条日志都 `append` 到同一文本并滚到底部，行数增长后文本重排与整段重绘都会阻塞 UI 线程。现 `LogWindow` 改为 `RecyclerView` 子类，内部 `LogLineAdapter` 使用 `ListAdapter` + `DiffUtil` 按行 id 增量更新；日志线程只在 `synchronized` 块内把字符写入 `lines`（上限 100 行、单行上限 2048 字符、忽略 `\r`）与未换行的 `partialLine`，并以 100ms 间隔合并一次 `flush()`，由 UI 线程批量构建快照提交列表。窗口不可见或脱离窗口时 `active` 置为 false 并清空缓冲，避免后台持续排版；用户主动滚动后不再强制跟随，原本贴底时则在布局完成后检查 `canScrollVertically(1)` 并调用 `scrollToTail()`，高于视口的尾行用 `scrollToPositionWithOffset` 底部对齐。`auto_log_tint` 属性改由 `LogWindow` 统一监听主题回调并重新着色可见行，不再依赖 `FCLTextView`；`GameMenu` / `JarExecutorMenu` 的显隐调用同步改用 `View.VISIBLE` / `View.GONE`。
+
+#### 🐛 修复
+
+1. **首页皮肤预览在熄屏/切后台后消失 (#2058 #2096)**：`MainUI.onPause` 此前用 `View.GONE` 隐藏 `SkinViewer`，这会销毁 `SurfaceTexture` 与 EGL 上下文，而渲染线程初始化失败或 `eglSwapBuffers` 失败时直接停止不再恢复，`onResume` 又受 `isShowing()` 限制，回到前台后皮肤保持空白。现 `onPause` 只调用 `onPause()` 停帧、不再改可见性；`SkinViewer` 记忆当前 `SurfaceTexture` 与宽高，新增可重复调用的 `ensureRendering()`，在 `onResume`、`onAttachedToWindow`、`onWindowVisibilityChanged` 与尺寸变化时触发恢复。EGL 资源与 `Choreographer` 帧循环状态全部移入内部 `RenderWorker`，EGL 重建在其渲染线程内完成；`initEGL` 失败标记 `eglInvalid` 并在下一次恢复入口重试，`eglSwapBuffers` 失败立即重建（单次帧循环最多重试一次，仍失败则停帧等待下次恢复），并修复 `releaseRenderThread` 误杀新线程的竞态；`SkinRenderer.onSurfaceChanged` 对 0 尺寸直接返回，避免 NaN 投影矩阵。`MainUI.onResume` 改用 `isAttachedToWindow()` 判断当前页。
+2. **下载详情页请求失败时错误状态被加载状态覆盖 (#2107)**：`RemoteModDownloadPage` / `RemoteModInfoPage` 的版本与截图请求在 `whenComplete` 中先调用 `setLoading(false)` 再处理异常，而 `setLoading(false)` 会把内容区重新设为可见，盖住只显示重试按钮的失败视图；依赖加载回调更是在异常时访问为 null 的 `result` 触发空指针异常，重试入口直接消失。现异常分支先 `setFailed()` 后直接返回，不再调用 `setLoading(false)`；`setLoading` 与 `setScreenshotLoading` 在每次调用时都把 `retry` / `screenshotRetry` 置为 `GONE`，请求失败只保留重试入口。
+3. **版本列表贴顶时顶部新增条目不可见**：`InstallerListPage` 与 `VersionInstallPage` 的 `applyFilters()` 直接调用 `adapter.submitList(...)`，列表处于顶部时新增条目插入头部，RecyclerView 为保持锚点会继续显示旧条目，新条目落在视野上方。现提交前记录 `!recyclerView.canScrollVertically(-1)`，在 `ListAdapter` 的提交完成回调里若原本贴顶则 `scrollToPosition(0)`，已下滑时保留当前位置。
+
+#### 🔧 其他
+
+1. **内置游戏版本数据更新**：`assets/game/versions.txt` 追加 `26.4-snapshot-8` ~ `26.4-snapshot-10`、`26.4-pre-1` ~ `26.4-pre-3`、`26.4-rc-1`、`26.4-rc-2`、`26.4`、`26.4.1-rc-1` ~ `26.4.1-rc-4` 与 `26.4.1`，这些版本可直接在版本列表中安装。
+
+### English
+
+#### ⚡ Improvements
+
+1. **In-game log window rewritten with RecyclerView (#2115)**: The old `LogWindow` was a `ScrollView` wrapping a single `FCLTextView` that appended every log and scrolled to the bottom, so once the line count grew, text relayout and whole-view repainting blocked the UI thread. `LogWindow` is now a `RecyclerView` subclass whose `LogLineAdapter` is a `ListAdapter` + `DiffUtil` that updates incrementally by line id; the logging thread only writes characters into `lines` (max 100 lines, max 2048 chars per line, `\r` ignored) and the unterminated `partialLine` inside a `synchronized` block, coalescing refresh work into one `flush()` every 100ms so the UI thread builds a snapshot and submits it in batches. When the window is hidden or detached, `active` becomes false and the buffer is cleared, so nothing lays out in the background; a user who scrolls up is no longer forced along, while a list that was pinned to the bottom checks `canScrollVertically(1)` after layout and calls `scrollToTail()`, bottom-aligning a last line taller than the viewport through `scrollToPositionWithOffset`. The `auto_log_tint` attribute is now handled by `LogWindow`, which listens to theme callbacks and recolors the visible rows instead of relying on `FCLTextView`; visibility calls in `GameMenu` / `JarExecutorMenu` now use `View.VISIBLE` / `View.GONE`.
+
+#### 🐛 Bug Fixes
+
+1. **Home screen skin preview disappearing after screen lock or going to the background (#2058 #2096)**: `MainUI.onPause` used to hide `SkinViewer` with `View.GONE`, which destroyed the `SurfaceTexture` and the EGL context; the render thread stopped for good when initialization or `eglSwapBuffers` failed, and `onResume` was also gated by `isShowing()`, so the skin stayed blank after returning to the foreground. `onPause` now only calls `onPause()` to stop frames and no longer changes visibility; `SkinViewer` remembers the current `SurfaceTexture` and its size and gained a repeatable `ensureRendering()` that triggers recovery from `onResume`, `onAttachedToWindow`, `onWindowVisibilityChanged` and size changes. The EGL resources and the `Choreographer` frame loop state moved into an inner `RenderWorker`, and EGL is rebuilt on its render thread; a failed `initEGL` sets `eglInvalid` to retry at the next recovery entry point, a failed `eglSwapBuffers` rebuilds immediately (at most one retry per frame loop, then stops frames until the next recovery), the race where `releaseRenderThread` killed a new thread was fixed, and `SkinRenderer.onSurfaceChanged` returns early for zero sizes to avoid a NaN projection matrix. `MainUI.onResume` now uses `isAttachedToWindow()` to check the current page.
+2. **Error state on download detail pages overwritten by the loading state after a failed request (#2107)**: The version and screenshot requests in `RemoteModDownloadPage` / `RemoteModInfoPage` called `setLoading(false)` before handling the exception in `whenComplete`, and `setLoading(false)` made the content area visible again on top of the failure view that only shows the retry button; the dependency callback additionally dereferenced a null `result` on failure, throwing a `NullPointerException` and losing the retry entry altogether. The failure branch now calls `setFailed()` and returns immediately without calling `setLoading(false)`; both `setLoading` and `setScreenshotLoading` always set `retry` / `screenshotRetry` to `GONE`, so a failed request only leaves the retry entry visible.
+3. **New entries at the top invisible when the version list is scrolled to the top**: `applyFilters()` in `InstallerListPage` and `VersionInstallPage` called `adapter.submitList(...)` directly, so when the list was at the top and new entries were inserted at the head, RecyclerView kept its anchor and continued showing the old entries, leaving the new ones above the viewport. The code now records `!recyclerView.canScrollVertically(-1)` before submitting, and `scrollToPosition(0)` in the `ListAdapter` commit callback when the list was at the top, keeping the position when it was already scrolled down.
+
+#### 🔧 Other
+
+1. **Built-in game version data updated**: `assets/game/versions.txt` now includes `26.4-snapshot-8` ~ `26.4-snapshot-10`, `26.4-pre-1` ~ `26.4-pre-3`, `26.4-rc-1`, `26.4-rc-2`, `26.4`, `26.4.1-rc-1` ~ `26.4.1-rc-4` and `26.4.1`, which can be installed directly from the version list.
+
+## [1.3.5.3] - 2026-12-17
+
+### 中文
+
+#### ✨ 新功能
+
+1. **内置 JRE 25 更新至 25.0.6 (#2063 #2090)**：各 ABI 的 `bin-arm.tar.xz`、`bin-arm64.tar.xz`、`bin-x86_64.tar.xz`、`universal.tar.xz` 与 `app_runtime/java/jre25/version` 同步替换（4 → 5），修复 JLI Holder 方法缺失。`SplashActivity` 解包运行环境时按 version 文件比对，已安装的旧运行时会重新解压，无需清除数据。
+
+#### 🐛 修复
+
+1. **崩溃页打开长日志时黑屏闪退 (#2109)**：旧实现 `JVMCrashActivity.init()` 先将整份日志读成单个字符串，再 `split` 出行列表逐行 `append` 进 `ScrollView` 内的单个 `FCLTextView`，大日志会因整串复制与超大 TextView 布局而黑屏或闪退。现新增 `CrashLogSource`，在 IO 线程用 64KB 缓冲流式扫描建立行偏移索引（`LongArray`），超长行按 UTF-8 字符边界每 1024 字节切段，扫描时同步流式提取 Fabric 报错区块（标记可跨段，上限 4KB）与 `hs_err_pid` 路径；按需读行优先使用 `FileChannel.map` 映射（不超过 2GB），否则回退 `FileChannel.read`，并带 256 项 LRU 行缓存。界面由 `ScrollView` 改为 `RecyclerView` + `CrashLogAdapter` 逐行虚拟化展示，新增可拖动滚动条 `CrashLogScrollBar` 按首个可见行比例跳转；加载超过 150ms 才显示进度环，失败时在 `log_status` 显示错误文本，加载完成前禁用上传按钮；`onDestroy` 释放 `CrashLogSource` 的句柄与缓存。
+2. **MTR 4.0.5 初始化崩溃 (#2094)**：内置 MioLibPatcher 新增 `MessageBuffer` 补丁，把 msgpack 的 `isAndroid` 判定改为 `false` 并回退 `Unsafe` 实现，避免缺失 `MessageBufferU` 类的打包模组（如 MTR）在 `java.runtime.name` 含 Android 时初始化失败；同步更新 `MioLibPatcher.jar` 与 `.sha1`。
+3. **oshi 7.x 初始化失败 (#2102 #2103)**：游戏侧类加载器（Fabric Knot）不暴露补丁 jar 内的类，`LinuxLibcFunctions` 的 clinit 注入仍引用补丁 jar 内的 `OshiLibcFunctionsStub`，执行时抛 `NoClassDefFoundError`，导致 oshi 初始化失败并连带 AsyncParticles 崩溃。同步 MioLibPatcher 41e1512：桩方法改为 transform 时注入目标类自身，删除 `OshiLibcFunctionsStub`；同步更新内置 jar 与 sha1。
+4. **模组列表选中行的未勾选复选框与背景同色不可见 (#2108)**：选中行背景取 `theme.getColor()`，与未勾选复选框的勾色相同，无法分辨勾选状态；暗色主题下主题事件回调直接读 `theme.color` 取色也不正确。新增 `applySelectionStyle` 统一设置行背景（选中 `theme.getColor()`、未选中 `theme.ltColor`）与复选框 `buttonTintList`（勾选或选中时用 `theme.opaqueDkColor`，未勾选且未选中用 `theme.opaqueColor`），点击与主题刷新共用；主题回调跳过首次事件并用 `post` 在 `FCLCheckBox` 重设 tint 之后写回，同时校验 `bindingAdapterPosition` 对应的当前数据仍是原条目。
+
+### English
+
+#### ✨ New Features
+
+1. **Built-in JRE 25 updated to 25.0.6 (#2063 #2090)**: The `bin-arm.tar.xz`, `bin-arm64.tar.xz`, `bin-x86_64.tar.xz` and `universal.tar.xz` archives of every ABI were replaced together with `app_runtime/java/jre25/version` (4 -> 5), fixing the missing JLI Holder method. `SplashActivity` compares against the version file when unpacking runtimes, so an already installed old runtime is unpacked again on the next launch without clearing data.
+
+#### 🐛 Bug Fixes
+
+1. **Crash page going black or crashing on long logs (#2109)**: The old `JVMCrashActivity.init()` read the whole log into one string, split it into lines and appended them one by one into a single `FCLTextView` inside a `ScrollView`, so large logs went black or crashed from the full-string copies and the oversized TextView layout. The new `CrashLogSource` scans the file on an IO thread with a 64KB buffer to build a line-offset index (`LongArray`), cuts overlong lines every 1024 bytes on UTF-8 character boundaries, and streams out the Fabric error block (markers may span segments, capped at 4KB) and the `hs_err_pid` path during the scan; lines are read on demand through a `FileChannel.map` mapping (up to 2GB) or `FileChannel.read` otherwise, with a 256-entry LRU line cache. The UI switched from a `ScrollView` to a `RecyclerView` with `CrashLogAdapter` virtualizing the lines, plus a draggable `CrashLogScrollBar` that jumps by the first visible line's fraction; the progress ring only appears after 150ms of loading, failures show in `log_status`, the upload button is disabled until loading finishes, and `onDestroy` releases the `CrashLogSource` handle and cache.
+2. **MTR 4.0.5 failing at initialization (#2094)**: The bundled MioLibPatcher gained a `MessageBuffer` patch that forces msgpack's `isAndroid` check to `false` and falls back to the `Unsafe` implementation, so packaged mods missing the `MessageBufferU` class (such as MTR) no longer fail to initialize when `java.runtime.name` contains Android; `MioLibPatcher.jar` and its `.sha1` were updated together.
+3. **oshi 7.x failing at initialization (#2102 #2103)**: The game-side classloader (Fabric Knot) does not expose classes from the patch jar, yet `LinuxLibcFunctions` clinit injection still referenced `OshiLibcFunctionsStub` from that jar, throwing `NoClassDefFoundError` and failing oshi initialization, which in turn crashed AsyncParticles. MioLibPatcher was synced to 41e1512: stub methods are now injected into the target class itself during transform and `OshiLibcFunctionsStub` is removed; the bundled jar and sha1 were updated together.
+4. **Unchecked checkbox invisible on selected mod list rows (#2108)**: A selected row's background used `theme.getColor()`, the same color as the unchecked checkbox, so the check state could not be told apart, and the theme event callback read `theme.color` directly, which was also wrong in dark themes. The new `applySelectionStyle` sets both the row background (selected `theme.getColor()`, unselected `theme.ltColor`) and the checkbox `buttonTintList` (checked or selected `theme.opaqueDkColor`, unchecked and unselected `theme.opaqueColor`), shared by clicks and theme refreshes; the theme callback skips the first event and posts the update after `FCLCheckBox` resets its tint, verifying that the data at `bindingAdapterPosition` is still the original entry.
+
 ## [1.3.5.2] - 2026-12-12
 
 ### 中文
