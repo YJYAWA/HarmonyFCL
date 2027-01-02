@@ -143,8 +143,8 @@ void init_settings() {
     LOG_D("GPU: %s", gpu_cstr ? gpu_cstr : "(unknown)")
 
     // PATCHED (mobileglues-no-vulkan): this build never probes Vulkan -- see
-    // config/gpu_utils.cpp -- so there is nothing that could report ANGLE as
-    // supported, and ANGLE below is force-disabled regardless of config.json.
+    // config/gpu_utils.cpp -- so nothing can report ANGLE as supported, and
+    // ANGLE is force-disabled regardless of config.json.
     int isQcom = isAdreno(gpu_cstr);
     int is730 = isAdreno730(gpu_cstr);
     int is740 = isAdreno740(gpu_cstr);
@@ -159,8 +159,7 @@ void init_settings() {
 
     // PATCHED (mobileglues-no-vulkan): ANGLE translates GLES to Vulkan and the
     // depth-clear workaround is an ANGLE-only fix, so both are pinned here no
-    // matter what config.json asked for -- a stale or hand-edited
-    // "enableANGLE": 2/3 must not be able to bring either of them back.
+    // matter what config.json asked for.
     angleConfig = AngleConfig::ForceDisable;
     angleDepthClearFixMode = AngleDepthClearFixMode::Disabled;
 

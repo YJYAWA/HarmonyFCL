@@ -7,9 +7,6 @@
 
 #include "gpu_utils.h"
 #include "../gles/loader.h"
-#if !defined(__APPLE__)
-#endif
-
 #include <EGL/egl.h>
 #include <cstring>
 #include <optional>
@@ -168,6 +165,7 @@ int isAdreno830(const char* gpu) {
     return isAdreno(gpu) && (strstr(gpu, "830") != nullptr);
 }
 
+static std::optional<int> hasVk12;
 // PATCHED (mobileglues-no-vulkan): this build never probes Vulkan and never
 // dlopens libvulkan.so.  See patches/mobileglues-no-vulkan.patch
 int hasVulkan12() {
